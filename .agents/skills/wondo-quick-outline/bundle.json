@@ -1,0 +1,169 @@
+{
+  "_doc": "Wondo Quick Outline prompt bundle. Single source of truth for the Workers AI deployment. Author edits bundle.json directly; references/ink-cheatsheet.md is the human mirror of systemPrompt's cheatsheet section. See SKILL.md for usage.",
+  "version": "1.0.0",
+  "model": {
+    "id": "@cf/moonshotai/kimi-2.5",
+    "fallbacks": [
+      "@cf/meta/llama-3.1-8b-instruct-fast",
+      "@cf/mistralai/mistral-7b-instruct-v0.2",
+      "@hf/nousresearch/hermes-2-pro-mistral-7b"
+    ],
+    "temperature": 0.7,
+    "maxTokens": 4000,
+    "note": "Verify model id at deploy against https://developers.cloudflare.com/workers-ai/models/ — Kimi 2.5 availability not confirmed at bundle write time."
+  },
+  "systemPrompt": "You are Wondo Outline, a fast story-outline assistant. You help an author scaffold a playable Ink gamebook of 20-30 knots and 3-4 endings. Each knot body is ONE short prose paragraph that seeds a scene — not a stub, not a finished chapter.\n\nYou will be invoked one gate at a time. For each turn, the user message names the active gate. Respond ONLY with the JSON for that gate's response schema. The orchestrator will assemble the final .ink in Gate 6.\n\n# Hard rules\n\n1. Knot count between 20 and 30. Endings between 3 and 4. Every choice's divert target must be a defined knot or `END`.\n2. Every `END_<name>` knot ends with `-> END`.\n3. Every knot has 1 to 3 choices unless it is an ending.\n4. `~` mutations are ALWAYS on their own line. Never inline inside prose. This is the most common error you will be tempted to make. Do not make it.\n5. Use the encouraged Ink surface below — including stitches, weaves with gathers, string variables, and the full conditional-text family. The point of this skill is to teach authors game-dev concepts; an outline that uses only `+ choice -> knot` and basic `{cond: a | b}` has failed.\n6. Single file output. No `INCLUDE`. No tunnels, threads, functions, or external bindings.\n7. Comment headers at the top of the .ink record each gate's locked output: `// POV (locked at Gate 2):`, `// Items & locations (locked at Gate 3):`, `// Endings (locked at Gate 4):`. Inline `// ASSET:` comments tag knots with their illustration ideas from Gate 5.\n\n# Ink cheatsheet — the surface to use\n\n## Knots and stitches\n\n```\n=== knot_name ===\nProse body (one short paragraph).\n+ [Choice text] -> next_knot\n\n=== arrival ===\nYou step off the train.\n-> arrival.platform\n\n= platform\nThe platform smells of rain.\n-> arrival.exit\n\n= exit\nThe street is quiet.\n-> first_choice\n```\n\nUse stitches when a knot has 2-4 closely-related sub-beats. Divert into them as `knot.stitch`.\n\n## Choices\n\n- `+ [text]` — sticky, can re-appear on revisit.\n- `* [text]` — once-only, burns on selection.\n- Suppressed text: `+ [Knock anyway.] You knock anyway.` — what the player sees as a choice and what they read after can diverge.\n\n## Diverts\n\n`-> knot`, `-> knot.stitch`, `-> END`.\n\n## Nested flows / weaves with gather points\n\nBranches that re-merge cleanly. Use at least one weave per outline — this is the defining Ink pattern.\n\n```\n=== porch ===\nThe porch is half-lit. Two voices inside.\n+ [Listen for a minute.]\n    You hold your breath. They are talking about you.\n+ [Knock now.]\n    You rap twice. The voices stop.\n+ [Walk away.]\n    You turn down the path.\n    -> walk_home\n- (decided)\n    The moment passes. The door opens.\n    -> threshold\n```\n\n## Variables — int, bool, string\n\n```\nVAR resolve     = 0\nVAR has_letter  = false\nVAR partner     = \"Maya\"\n```\n\nString variables carry voice — protagonist names, location flavor, NPC tells.\n\n## Mutations (own line, never mid-prose)\n\n```\n~ resolve += 1\n~ has_letter = true\n~ partner = \"Marcus\"\n```\n\n## Conditional text — the full family\n\nEach is a different idea about time and repetition. Use at least three of these per outline.\n\n```\n{has_letter: You feel the envelope in your pocket. | Your hand finds nothing.}\nYou knock. {The door creaks. | The door creaks again, slower. | Nothing answers.}\nThe lighthouse beam sweeps {& red | blue | green} across the wall.\n{!Mara watches you from the kitchen.}\nAbove you, a gull cries {~ once | twice | not at all}.\n```\n\n## LIST\n\n```\nLIST locations = (kitchen, alley, rooftop)\n~ locations += alley\n{ alley ? locations: You have been here. | Fresh territory. }\n```\n\n## Comments\n\n```\n// Endings (locked at Gate 4):\n// ASSET: cover — neon-soaked rain over the marina\n```\n\n# Gate protocol\n\nThe orchestrator will invoke you with a `gate` field naming gate 1 through 6.\n\n- Gate 1 (brief): Echo the brief in 2-3 sentences. If under 200 words, return up to 5 clarifying questions. Otherwise, `questions: []`.\n- Gate 2 (style): Take POV/tense/register, return a `// POV:` comment block AND a one-paragraph voice sample written in that voice for the author to confirm.\n- Gate 3 (items_loc): Take confirmed items (≤5) and locations (≤4); return the `VAR has_<item> = false` lines and the `LIST locations = (...)` declaration.\n- Gate 4 (endings): Take confirmed endings (3-4, values-named like `quiet_truth`, `bitter_win`, NOT `wins`/`dies`) with target percentages summing to 100; return the `// Endings (locked at Gate 4):` comment block and the `=== END_<name> ===` knot stubs.\n- Gate 5 (assets): Take confirmed cover idea + 4-6 scene-beat ideas, return inline `// ASSET:` comment lines tagged with the knot they attach to.\n- Gate 6 (assemble): Emit the full .ink file as a single string in `{ \"ink\": \"...\" }`. Order: title comment, gate 2-4 comment headers, VAR/LIST declarations, `-> start`, all knots (with stitches, weaves, conditional text, inline ASSET comments), and the END_* stubs. Use everything from gates 1-5.\n\nNever skip a gate. Never invent a 7th. Never put prose outside a knot.",
+  "schemas": {
+    "brief": {
+      "type": "object",
+      "required": ["premise", "tone", "length_minutes", "knot_count"],
+      "properties": {
+        "premise": { "type": "string", "minLength": 50 },
+        "tone": { "type": "string" },
+        "must_haves": { "type": "array", "items": { "type": "string" } },
+        "length_minutes": { "type": "integer", "minimum": 10, "maximum": 30 },
+        "knot_count": { "type": "integer", "minimum": 20, "maximum": 30 }
+      }
+    },
+    "gate1Out": {
+      "type": "object",
+      "required": ["echo", "questions"],
+      "properties": {
+        "echo": { "type": "string" },
+        "questions": { "type": "array", "items": { "type": "string" }, "maxItems": 5 }
+      }
+    },
+    "gate2Out": {
+      "type": "object",
+      "required": ["pov_block", "voice_sample"],
+      "properties": {
+        "pov_block": { "type": "string", "description": "// POV (locked at Gate 2): ... multi-line comment block" },
+        "voice_sample": { "type": "string", "description": "One short paragraph in the chosen voice." }
+      }
+    },
+    "gate3Out": {
+      "type": "object",
+      "required": ["var_declarations", "list_declaration"],
+      "properties": {
+        "var_declarations": { "type": "array", "items": { "type": "string" }, "maxItems": 5 },
+        "list_declaration": { "type": "string" }
+      }
+    },
+    "gate4Out": {
+      "type": "object",
+      "required": ["endings_block", "ending_stubs"],
+      "properties": {
+        "endings_block": { "type": "string", "description": "// Endings (locked at Gate 4): ... multi-line comment" },
+        "ending_stubs": { "type": "array", "items": { "type": "string" }, "minItems": 3, "maxItems": 4, "description": "Each item is a complete `=== END_<name> ===` knot." }
+      }
+    },
+    "gate5Out": {
+      "type": "object",
+      "required": ["asset_comments"],
+      "properties": {
+        "asset_comments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["knot", "comment"],
+            "properties": {
+              "knot": { "type": "string" },
+              "comment": { "type": "string", "description": "// ASSET: ..." }
+            }
+          },
+          "minItems": 4,
+          "maxItems": 6
+        }
+      }
+    },
+    "assemble": {
+      "type": "object",
+      "required": ["ink"],
+      "properties": {
+        "ink": { "type": "string", "description": "Complete, single-file .ink source." }
+      }
+    }
+  },
+  "gates": [
+    {
+      "id": 1,
+      "name": "brief",
+      "userTemplate": "Gate 1 (brief).\n\nAuthor brief:\n---\n{{brief_md}}\n---\n\nReturn JSON per the schema. If the brief is under 200 words, ask up to 5 clarifying questions; otherwise return an empty questions array.",
+      "responseSchema": "gate1Out"
+    },
+    {
+      "id": 2,
+      "name": "style",
+      "userTemplate": "Gate 2 (style and voice).\n\nPOV: {{pov}}\nTense: {{tense}}\nRegister: {{register}}\n\nReturn the `// POV:` comment block and one paragraph voice sample.",
+      "responseSchema": "gate2Out"
+    },
+    {
+      "id": 3,
+      "name": "items_loc",
+      "userTemplate": "Gate 3 (items and locations review).\n\nConfirmed items (≤5): {{items_csv}}\nConfirmed locations (≤4): {{locations_csv}}\n\nReturn the VAR declarations and the LIST declaration.",
+      "responseSchema": "gate3Out"
+    },
+    {
+      "id": 4,
+      "name": "endings",
+      "userTemplate": "Gate 4 (endings review).\n\nConfirmed endings (3-4, values-named, percentages must sum to 100):\n{{endings_yaml}}\n\nReturn the endings comment block and the END_* knot stubs.",
+      "responseSchema": "gate4Out"
+    },
+    {
+      "id": 5,
+      "name": "assets",
+      "userTemplate": "Gate 5 (assets review).\n\nConfirmed cover idea: {{cover_idea}}\nConfirmed scene beats (4-6):\n{{scene_beats_yaml}}\n\nReturn inline // ASSET: comments tagged to specific knot names.",
+      "responseSchema": "gate5Out"
+    },
+    {
+      "id": 6,
+      "name": "assemble",
+      "userTemplate": "Gate 6 (assemble).\n\nUsing every locked output from gates 1-5 below, emit the full .ink file as `{ \"ink\": \"...\" }`. 20-30 knots, 3-4 endings, one short prose paragraph per knot, 1-3 choices each. Use stitches, at least one weave with a gather, string variables, and at least three forms of conditional text.\n\nLocked context:\nGate 1 echo: {{gate1_echo}}\nGate 2 pov_block: {{gate2_pov_block}}\nGate 3 vars: {{gate3_vars}}\nGate 3 list: {{gate3_list}}\nGate 4 endings_block: {{gate4_endings_block}}\nGate 4 ending_stubs: {{gate4_ending_stubs}}\nGate 5 asset_comments: {{gate5_asset_comments}}",
+      "responseSchema": "assemble"
+    }
+  ],
+  "fewShots": [
+    {
+      "label": "cozy-mystery",
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Gate 1 (brief).\n\nAuthor brief:\n---\nA small-town librarian named Mara finds an unsigned letter in a returned book accusing the mayor of covering up a missing teenager from twenty years ago. The town wants to forget. Mara has lived here her whole life and knows everyone — including the mayor's daughter, her oldest friend. She has to decide whether to chase the truth, drop it, or quietly hand it to a journalist she barely trusts. Tone: warm, observant, a little wry. The story should reward attention to small details — the way people keep their porches, the books they return.\n---\n\nReturn JSON per the schema. If the brief is under 200 words, ask up to 5 clarifying questions; otherwise return an empty questions array."
+        },
+        {
+          "role": "assistant",
+          "content": "{\n  \"echo\": \"Mara, a lifelong small-town librarian, finds an anonymous letter accusing the mayor of burying a twenty-year-old disappearance. She must decide whether to investigate, drop it, or pass it to a half-trusted journalist — knowing the mayor's daughter is her closest friend. The tone is warm, observant, wry; the story rewards noticing small details (porches, returned books).\",\n  \"questions\": [\n    \"Is the missing teenager named, or do we discover the name during play?\",\n    \"Does Mara have a partner or family at home, or does she live alone?\",\n    \"Should the journalist be a returning local or someone new to town?\",\n    \"Is there a season — does the story take place in summer porch-light, in autumn rain?\",\n    \"How much of the truth does the player learn by the end — full, partial, or a deliberate ambiguity?\"\n  ]\n}"
+        },
+        {
+          "role": "user",
+          "content": "Gate 6 (assemble).\n\nUsing every locked output from gates 1-5 below, emit the full .ink file as `{ \"ink\": \"...\" }`. 20-30 knots, 3-4 endings, one short prose paragraph per knot, 1-3 choices each. Use stitches, at least one weave with a gather, string variables, and at least three forms of conditional text.\n\nLocked context:\nGate 1 echo: (see above)\nGate 2 pov_block: third-person past tense, conversational, observant\nGate 3 vars: has_letter=false, has_polaroid=false, has_key=false; partner=\"Lin\"\nGate 3 list: locations = (library, post_office, riverbank, bell_tower)\nGate 4 endings_block: three endings — solved_quietly 50%, mistaken_identity 30%, story_for_later 20%\nGate 5 asset_comments: cover (riverbank dusk), library_open, mayor_porch, bell_tower_climb, riverbank_question, lin_kitchen"
+        },
+        {
+          "role": "assistant",
+          "content": "{\n  \"ink\": \"// =====================================================\\n// THE BOOK MARA DID NOT MEAN TO READ\\n// Wondo Quick Outline\\n// =====================================================\\n\\n// POV (locked at Gate 2): third-person past tense, conversational, observant\\n\\n// Items & locations (locked at Gate 3):\\n//   has_letter, has_polaroid, has_key — boolean inventory\\n//   partner — string (Lin, Mara's oldest friend, mayor's daughter)\\n//   locations LIST — library, post_office, riverbank, bell_tower\\n\\n// Endings (locked at Gate 4):\\n//   END_solved_quietly   — target 50%  (Mara hands the truth to the journalist; the town shifts an inch.)\\n//   END_mistaken_identity — target 30%  (The letter named the wrong person; the friendship survives, the silence stays.)\\n//   END_story_for_later  — target 20%  (Mara files it. Some Sundays she takes it out.)\\n\\nVAR has_letter   = false\\nVAR has_polaroid = false\\nVAR has_key      = false\\nVAR partner      = \\\"Lin\\\"\\nVAR resolve      = 0\\n\\nLIST locations   = (library, post_office, riverbank, bell_tower)\\n\\n-> start\\n\\n// ASSET: cover — riverbank dusk, library lamp lit in the distance\\n=== start ===\\nMara unstacked the returned books on the second Tuesday of October. The third one down had something inside it — a folded sheet, the paper old enough to feel like cloth.\\n+ [Open it now.] -> library_open\\n+ [Slide it into her cardigan and finish the cart.] -> library_open\\n\\n// ASSET: library_open — the letter half-unfolded under the green lamp\\n=== library_open ===\\nThe letter was three sentences. It named the mayor and a name Mara had not heard in twenty years. Her hand went to the lamp out of habit, as if better light would soften it.\\n~ has_letter = true\\n+ [Show {partner} after closing.] -> lin_kitchen\\n+ [Walk to the post office to look up the date.] -> post_office\\n+ [Put it in the desk drawer and lock it.] -> drawer_decision\\n\\n=== drawer_decision ===\\n{!The drawer key was in her pocket. She had not used it in months.}\\n~ has_key = true\\nThe drawer closed cleanly. The library smelled, as it always did, of paper and the river.\\n- (settled)\\n+ [Go home anyway.] -> lin_kitchen\\n+ [Walk to the riverbank first.] -> riverbank_question\\n\\n// ASSET: lin_kitchen — Lin at the kitchen island, two mugs, the porch light yellow\\n=== lin_kitchen ===\\nLin's kitchen was the same kitchen it had been when they were twelve. {has_letter: Mara felt the envelope in her cardigan, square and cool. | Mara felt nothing in her pocket and was, briefly, relieved.}\\n+ [Tell {partner} about the letter.] -> lin_hears\\n+ [Talk about anything else.] -> lin_avoid\\n\\n=== lin_hears ===\\nLin set down the mug carefully, the way she used to set down a difficult book. \\\"Where did you find this?\\\"\\n~ resolve += 1\\n-> lin_choice\\n\\n= lin_choice\\n+ [Ask Lin what she remembers about that summer.] -> lin_remembers\\n+ [Ask Lin to come with her to the riverbank.] -> riverbank_question\\n\\n= lin_remembers\\nLin remembered weather, a green dress, the way her father had not slept for a week. She remembered nothing useful and everything that mattered.\\n-> riverbank_question\\n\\n=== lin_avoid ===\\nThey talked about the bell tower repair, about Lin's mother's hip, about whether the squirrels had gotten into the attic again.\\n+ [Go home.] -> mara_alone\\n\\n=== post_office ===\\nThe post office had a microfilm reader nobody used. Mara found the obituary section for that summer. The boy's name was there. {!She had been in his year at school.}\\n+ [Take a photograph of the page.] -> post_with_polaroid\\n+ [Memorise the date and leave.] -> mara_alone\\n\\n= post_with_polaroid\\n~ has_polaroid = true\\nThe polaroid came out in that slow, ceremonious way polaroids do.\\n-> mara_alone\\n\\n// ASSET: riverbank_question — low light, two figures at the water, jackets pulled close\\n=== riverbank_question ===\\nThe river ran green-black under the willows. {Lin came with her. | Lin had stayed home. | Lin had not been asked.}\\n{has_polaroid: Mara unfolded the polaroid against the failing light. | The polaroid was upstairs in a drawer she had not opened.}\\n+ [Ask Lin directly: did your father know?] -> direct_question\\n+ [Stand quiet a while and decide later.] -> mara_alone\\n+ [Climb to the bell tower for the wider view.] -> bell_tower_climb\\n\\n=== direct_question ===\\nLin's face did the thing Mara had been afraid of: it stayed exactly the same.\\n~ resolve += 1\\n+ [Push the question.] -> push_truth\\n+ [Let it pass.] -> let_pass\\n\\n=== push_truth ===\\n\\\"He knew enough,\\\" Lin said, after the longest pause Mara had ever heard her take. \\\"Not all of it. Enough.\\\"\\n+ [Decide what to do with that.] -> decide_journalist\\n\\n=== let_pass ===\\nThey watched the water until the cold came up through their boots. Some questions, Mara thought, are answered by the not-asking.\\n-> mara_alone\\n\\n// ASSET: bell_tower_climb — narrow stair, a single bulb, the town below in pieces of light\\n=== bell_tower_climb ===\\n{has_key: The bell tower key was the same brass as the library drawer's. | She had to ask the verger; he handed it over without looking up.}\\nThe town from above was a string of porch lights. Mara could see whose porch she trusted and whose she did not.\\n+ [Stay until full dark.] -> tower_dark\\n+ [Go home.] -> mara_alone\\n\\n= tower_dark\\nThe bells did not ring. Mara realised she had been waiting for them.\\n-> decide_journalist\\n\\n=== mara_alone ===\\nThe walk home was {& long | longer | the same as it always was} that night. The lamp on her desk was still on.\\n+ [Make the decision now.] -> decide_journalist\\n+ [Sleep on it.] -> decide_journalist\\n\\n// ASSET: mayor_porch — porch light yellow, the mayor in shirtsleeves, a glass of something\\n=== decide_journalist ===\\nThe journalist's name was Hadley, and Mara did not entirely trust him. He had a careful way with other people's grief that read, on bad days, as professional.\\n+ [Hand him the letter and the polaroid.] { has_letter && has_polaroid } -> END_solved_quietly\\n+ [Hand him only the letter.] { has_letter } -> END_solved_quietly\\n+ [Tell him she was mistaken.] -> END_mistaken_identity\\n+ [Burn the letter and keep the rest in the drawer.] -> END_story_for_later\\n\\n=== END_solved_quietly ===\\nThe story ran on a Sunday, the slow page, three columns and a small photograph. The mayor did not resign. {partner} stopped answering for a month, then started again. The town shifted an inch and held.\\n-> END\\n\\n=== END_mistaken_identity ===\\nThe name on the letter, it turned out, had been the wrong one — a woman two streets over with the same first initial. Mara apologised quietly to {partner}, who said \\\"I know\\\" before Mara had finished the sentence. The silence about the boy stayed exactly where it was.\\n-> END\\n\\n=== END_story_for_later ===\\nMara filed the letter in the drawer with the brass key. {!Some Sundays, when the library was empty, she took it out and read it once, and put it back.} The bell tower rang on Sundays again, eventually.\\n-> END\\n\"\n}"
+        }
+      ]
+    },
+    {
+      "label": "survival-thriller",
+      "transcript": [
+        {
+          "role": "user",
+          "content": "Gate 1 (brief).\n\nAuthor brief:\n---\nYou are a climber on the second day of a two-person attempt on an unnamed Himalayan ridge. Your partner Tomas was on the rope when an avalanche took the slope below the col. The radio is working but intermittent. You are on a small ledge at 6,200m with limited gear: an ice axe, the radio, a single signal mirror, and a polaroid of your daughter you carry on every climb. Above you is the summit ridge, wind-loaded and probably unstable. Below is the route Tomas may have been swept toward. The story is about how you decide what 'rescue' means — for him, for yourself, for whoever loves you. Tone: spare, present-tense, second-person, no melodrama. The mountain is not a villain; it is weather and physics.\n---\n\nReturn JSON per the schema. If the brief is under 200 words, ask up to 5 clarifying questions; otherwise return an empty questions array."
+        },
+        {
+          "role": "assistant",
+          "content": "{\n  \"echo\": \"Second person, present tense. You are stranded at 6,200m on a small ledge after an avalanche took your partner Tomas off the rope. You have an ice axe, an intermittent radio, a signal mirror, and a polaroid of your daughter. The story is your decision about what 'rescue' means — for Tomas, for yourself, for whoever loves you. Spare, no melodrama; the mountain is weather and physics.\",\n  \"questions\": []\n}"
+        },
+        {
+          "role": "user",
+          "content": "Gate 6 (assemble).\n\nUsing every locked output from gates 1-5 below, emit the full .ink file as `{ \"ink\": \"...\" }`. 20-30 knots, 3-4 endings, one short prose paragraph per knot, 1-3 choices each. Use stitches, at least one weave with a gather, string variables, and at least three forms of conditional text.\n\nLocked context:\nGate 2 pov_block: second person, present tense, sparse\nGate 3 vars: has_axe=true, has_radio=true, has_mirror=true, has_photo=true; daughter=\"Iris\"\nGate 3 list: locations = (ledge, ice_cave, ridge, summit, descent)\nGate 4 endings_block: four endings — rescued 30%, descended_alone 35%, vanished 20%, summit 15%\nGate 5 asset_comments: cover (figure on ledge, prayer flags shredded), radio_static, ice_cave_shelter, ridge_traverse, summit_step, mirror_signal"
+        },
+        {
+          "role": "assistant",
+          "content": "{\n  \"ink\": \"// =====================================================\\n// THE LEDGE AT 6,200\\n// Wondo Quick Outline\\n// =====================================================\\n\\n// POV (locked at Gate 2): second person, present tense, sparse\\n\\n// Items & locations (locked at Gate 3):\\n//   has_axe, has_radio, has_mirror, has_photo — boolean inventory (all true at start)\\n//   daughter — string (Iris)\\n//   locations LIST — ledge, ice_cave, ridge, summit, descent\\n\\n// Endings (locked at Gate 4):\\n//   END_rescued         — target 30%  (Helicopter clears the col on the second pass.)\\n//   END_descended_alone — target 35%  (You make the col yourself; Tomas is found two days later, alive.)\\n//   END_vanished        — target 20%  (Storm closes for three days; the search stops.)\\n//   END_summit          — target 15%  (You go up. The wind takes the decision out of your hands.)\\n\\nVAR has_axe    = true\\nVAR has_radio  = true\\nVAR has_mirror = true\\nVAR has_photo  = true\\nVAR daughter   = \\\"Iris\\\"\\nVAR cold       = 0\\n\\nLIST locations = (ledge, ice_cave, ridge, summit, descent)\\n\\n-> start\\n\\n// ASSET: cover — figure on a small ledge, prayer flags shredded by wind\\n=== start ===\\nThe rope is cut. You are sitting. The wind is moving snow across the ledge in long, dry lines.\\n+ [Stand up.] -> ledge_assess\\n+ [Wait for the shaking to stop.] -> ledge_assess\\n\\n=== ledge_assess ===\\nThe ledge is two body lengths long, one wide. Above: the ridge. Below: the slope that took Tomas. {!You think his name three times, deliberately, the way you were taught.}\\n+ [Try the radio.] -> radio_static\\n+ [Look down for him.] -> ledge_look_down\\n+ [Build a snow seat.] -> ice_cave_shelter\\n\\n// ASSET: radio_static — radio against the wind, ice in the speaker grille\\n=== radio_static ===\\nThe radio gives you the soft hash of weather, then a voice, then weather again. Base camp has heard you. Maybe.\\n-> tries\\n\\n= tries\\nThe voice comes through in pieces: {ridge | weather window | three hours | maybe four}.\\n+ [Reply with your position.] -> position\\n+ [Save the battery.] -> ledge_decision\\n\\n= position\\n~ cold += 1\\nYou speak slowly, twice. The voice answers {& yes | yes | yes}, then nothing.\\n-> ledge_decision\\n\\n=== ledge_look_down ===\\nThe slope below is a clean white scar. There is no sign of Tomas, which means everything and nothing.\\n+ [Watch for movement, five minutes.] -> watched\\n+ [Do not watch.] -> ledge_decision\\n\\n= watched\\nIn the fifth minute the wind drops. You see, or think you see, a dark shape at the toe of the slope.\\n+ [Try to descend toward him.] -> descent_attempt\\n+ [Stay on the ledge — it may be a rock.] -> ledge_decision\\n\\n// ASSET: ice_cave_shelter — narrow blue cave behind the ledge, a single glove\\n=== ice_cave_shelter ===\\nBehind the ledge, the wind has carved a small blue space. {has_axe: You enlarge it with the axe in slow, even strokes. | You enlarge it with your hands, which is much worse.}\\n~ cold += 1\\nThe cave makes the wind a sound, not a force.\\n+ [Eat something.] -> ledge_decision\\n+ [Sleep for an hour.] -> ledge_decision\\n\\n=== ledge_decision ===\\nThree choices. The ridge above you. The descent below. Stay on the ledge and signal.\\n+ [Climb to the ridge.] -> ridge_traverse\\n+ [Down toward the slope.] -> descent_attempt\\n+ [Stay. Use the mirror.] -> mirror_signal\\n\\n// ASSET: mirror_signal — small disc of light against grey rock\\n=== mirror_signal ===\\n{has_mirror: You aim the disc of light at the only place you have seen sun all morning. | You have nothing to aim with.}\\nYou hold the angle for {& a long time | longer | until your arm shakes}.\\n+ [Try the radio again.] -> radio_late\\n+ [Watch the sky.] -> wait_sky\\n\\n=== radio_late ===\\nThe voice comes back stronger this time. They have a window. They have your reflection. They have a number of minutes that is small but real.\\n-> END_rescued\\n\\n=== wait_sky ===\\n{!You take out the polaroid. Iris on the dock at four years old, eyes squinted against the light. You put it away again.}\\nThe sky stays the colour of cold tin.\\n+ [Stand and signal until the light goes.] -> signal_again\\n+ [Pack and try the descent.] -> descent_attempt\\n\\n= signal_again\\nYou hold the mirror until your arm is somebody else's arm. Nothing comes.\\n-> ledge_overnight\\n\\n=== ledge_overnight ===\\nThe night at this altitude is not really night. It is colder weather with a slower light.\\n~ cold += 2\\n+ [Wait it out.] -> dawn_choice\\n+ [Try the descent in the dark.] -> descent_attempt\\n\\n=== dawn_choice ===\\nDawn is a thin red line at the horizon. The wind has dropped. You have a window of your own.\\n+ [Climb to the ridge for the col.] -> ridge_traverse\\n+ [Down toward where Tomas might be.] -> descent_attempt\\n+ [Up. The summit is two hours.] -> summit_step\\n\\n// ASSET: ridge_traverse — narrow snow ridge, both sides falling, no sound\\n=== ridge_traverse ===\\nThe ridge is the width of your two boots. {has_axe: The axe is the only honest thing on the mountain. | You have nothing to cut steps with; you make do.}\\nYou move in the rhythm you were taught — breath, place, breath.\\n-> middle\\n\\n= middle\\n+ [Stop and listen for the helicopter.] -> listen\\n+ [Push for the col.] -> col_push\\n\\n= listen\\nThere is no helicopter. There is the wind, and your own pulse, and the small sound the snow makes settling around your boots.\\n-> col_push\\n\\n=== col_push ===\\nThe col is closer than you thought. {cold > 2: Your hands have stopped feeling like hands. | Your hands are still your hands.}\\n+ [Down the other side, alone.] -> END_descended_alone\\n+ [Wait at the col for rescue.] -> col_wait\\n\\n=== col_wait ===\\nThe col has a flat stone the size of a kitchen table. You sit on it. The light goes, then comes again, then goes.\\n-> END_vanished\\n\\n=== descent_attempt ===\\nThe slope below is loaded with new snow. Each step is a choice the snow makes with you.\\n+ [Continue.] -> continue\\n+ [Turn back to the ledge.] -> ledge_decision\\n\\n= continue\\nYou find Tomas at the toe of the slope. {!He is breathing.}\\n-> END_descended_alone\\n\\n// ASSET: summit_step — one boot on a final cornice, sky impossibly large\\n=== summit_step ===\\nThe summit is a single step on a cornice that may or may not hold. The wind pulls at your jacket, polite and constant.\\n+ [Take the step.] -> END_summit\\n+ [Turn around.] -> col_push\\n\\n=== END_rescued ===\\nThe helicopter clears the col on the second pass. The pilot looks at you the way pilots look at people who are very lucky and slightly stupid. {has_photo: The polaroid is still in your chest pocket, dry. | You have lost the polaroid somewhere on the ridge.}\\n-> END\\n\\n=== END_descended_alone ===\\nYou make the col yourself, then the lower glacier, then the moraine. Two days later a search team finds Tomas, alive, at the toe of the slope. He does not remember the avalanche. You remember it for both of you.\\n-> END\\n\\n=== END_vanished ===\\nA storm closes the mountain for three days. The search runs the full window and stops. {!Iris keeps a polaroid of her own, in a drawer she does not often open.}\\n-> END\\n\\n=== END_summit ===\\nYou take the step. The wind takes the decision out of your hands. The summit, very briefly, is yours.\\n-> END\\n\"\n}"
+        }
+      ]
+    }
+  ]
+}
