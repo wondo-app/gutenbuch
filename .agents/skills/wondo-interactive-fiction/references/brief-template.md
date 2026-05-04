@@ -49,7 +49,7 @@ Renamed from "Objects" to match the Wondo Ink VAR vocabulary (Gate 7).
 
 | # | Asset | Endpoint | Size | references (≤4, each with usage_description) | Prompt |
 |---|---|---|---|---|---|
-| 21 | Cover | /generate-image-v2 | 176×176 | #02 (use this person — Ray), #03 (use this person — Porky), #07 (use this place as the setting) | <≤3-sentence cover scene description; the references carry identity, prose carries action> |
+| 21 | Cover | /generate-image-v2 | 512×512 | #02 (use this person — Ray), #03 (use this person — Porky), #07 (use this place as the setting) | <≤3-sentence cover scene description; the references carry identity, prose carries action> |
 
 The cover is composed *like a scene*: up to 4 references drawn from cast/places/items, each with a `usage_description` clause. 3 seed variants → user approves one.
 
@@ -57,7 +57,7 @@ The cover is composed *like a scene*: up to 4 references drawn from cast/places/
 
 | # | Scene | Endpoint | Size | references (≤4, each with usage_description) | Prompt |
 |---|---|---|---|---|---|
-| 31 | <Knot or moment name> | /generate-image-v2 | 176×176 | #02 (use this person — Ray), #07 (use this place as the setting) | <1–3-sentence scene description> |
+| 31 | <Knot or moment name> | /generate-image-v2 | 512×512 | #02 (use this person — Ray), #07 (use this place as the setting) | <1–3-sentence scene description> |
 | 32 | <…> | … | … | #02, #04 (use this person — Lisbeth), #21 (use this color palette) | <…> |
 
 **Authoring rules for the references column:**
@@ -82,13 +82,13 @@ The cover is composed *like a scene*: up to 4 references drawn from cast/places/
 - 11-PP /create-image-pixen at 512×512 with `no_background=true`. 2 seed variants each → user approves one.
 
 ### Phase 4 — Cover
-- 21 /generate-image-v2 at 176×176 with up to 4 refs from cast/places/items, each with `usage_description`. 3 seed variants → user approves one.
+- 21 /generate-image-v2 at 512×512 with up to 4 refs from cast/places/items, each with `usage_description`. 3 seed variants → user approves one.
 
 ### Phase 5 — Scenes
-- 31+ /generate-image-v2 at 176×176 with up to 4 refs (including the approved cover where palette consistency matters), each with `usage_description`.
+- 31+ /generate-image-v2 at 512×512 with up to 4 refs (including the approved cover where palette consistency matters), each with `usage_description`.
 
 ### Phase 6 — 3× scale (deterministic, local)
-- pl-scale produces 528×528 deliverables for cover/scenes and 1536×1536 deliverables for cast/places/items under `06-3x/`.
+- pl-scale produces 1536×1536 deliverables for every phase (3× of the 512×512 source) under `06-3x/`.
 
 ## Ink knot mapping
 
@@ -116,7 +116,7 @@ When walking the story to draft this brief:
 - **Items** (renamed from Objects) are props the prose references repeatedly or that drive plot beats. Aim for 3–6.
 - **Cover and scenes both use `/generate-image-v2`** with up to 4 references. Authoring rule: every ref in the table includes its `(use this …)` clause, and the prose prompt is ≤3 sentences.
 - **`reference_images` cap is 4.** If a scene wants more, drop the lowest-priority and describe them in text only.
-- **Sizes are locked per phase**: cast / places / items 512×512 (pixen sync, supports up to 768); cover and scenes 176×176 (`/generate-image-v2`). The scripts validate post-write and hard-fail on mismatch.
+- **Sizes are locked per phase**: cast / places / items 512×512 (pixen sync, supports up to 768); cover and scenes 512×512 (`/generate-image-v2`). The scripts validate post-write and hard-fail on mismatch.
 - **Signage** — when a scene includes a building or shop with a sign, describe the architecture and ornament, never the words on the sign. Pixel-art models bake garbled letterforms into the canvas.
 
 The user is the final editor — Phase 0 produces a *draft*, not a finished spec.

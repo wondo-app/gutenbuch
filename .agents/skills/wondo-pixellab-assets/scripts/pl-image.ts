@@ -39,7 +39,7 @@ async function ensureRefAtSize(
 function usage(): never {
   console.error(`Usage:
   pl-image.ts --prompt "<text>" --out <path.png>
-              [--width 176] [--height 176]
+              [--width 512] [--height 512]
               [--style <path.png>]
               (repeat) --ref <path.png> --ref-use "<usage description>"
               [--seed <n>]
@@ -66,8 +66,8 @@ async function main() {
   const flags = parseFlags(argv, ["no-bg"], ["ref", "ref-use"]);
   const prompt = requireFlag(flags, "prompt");
   const out = requireFlag(flags, "out");
-  const width = parseInt(flags.string.width ?? "176", 10);
-  const height = parseInt(flags.string.height ?? "176", 10);
+  const width = parseInt(flags.string.width ?? "512", 10);
+  const height = parseInt(flags.string.height ?? "512", 10);
   const stylePath = flags.string.style;
   const refPaths = flags.repeated.ref;
   const refUses = flags.repeated["ref-use"];

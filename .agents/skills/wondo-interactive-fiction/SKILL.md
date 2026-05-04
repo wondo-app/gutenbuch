@@ -766,7 +766,7 @@ You are the only place in the toolchain that has all the structured information 
 
 **Done message.** After both `verify-ink.ts` exit 0 AND `{slug}-brief.md` is written, tell the author:
 
-> Story compiled and walked clean. Brief drafted at `stories/{slug}/brief.md`. Run `wondo-pixellab-assets` if you want illustrations, or ship the `.ink` to Wondo as-is.
+> Story compiled and walked clean. Brief drafted at `stories/{slug}/{slug}-brief.md`. Run `wondo-pixellab-assets` if you want illustrations, or ship the `.ink` to Wondo as-is.
 
 ---
 
@@ -848,7 +848,7 @@ stories/{slug}/
 ├── ...                 # one file per Gate 1 chapter target
 ├── 0N-{name}.ink       # final chapter — also holds every END_* / ending_* knot
 ├── {slug}.txt          # raw source text for public-domain adaptations (optional)
-├── brief.md            # asset brief produced at Phase 9 (input to wondo-pixellab-assets)
+├── {slug}-brief.md     # asset brief produced at Phase 9 (input to wondo-pixellab-assets)
 └── assets/             # gitignored; pixellab generates illustrations here
 ```
 

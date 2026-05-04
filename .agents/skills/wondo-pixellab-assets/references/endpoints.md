@@ -18,7 +18,7 @@ Request body:
 ```jsonc
 {
   "description": "string — required, full prompt incl. style suffix",
-  "image_size": { "width": 176, "height": 176 },
+  "image_size": { "width": 512, "height": 512 },
   "style_image": {                                     // optional; rarely used in current pipeline
     "image": { "base64": "<…>" },
     "size":  { "width": 512, "height": 512 },
@@ -27,7 +27,7 @@ Request body:
   "reference_images": [                                // optional; **MAX 4**
     {
       "image": { "base64": "<…>" },
-      "size":  { "width": 176, "height": 176 },        // pre-scaled by pl-image.ts to canvas
+      "size":  { "width": 512, "height": 512 },        // pre-scaled by pl-image.ts to canvas
       "usage_description": "use this person as Ray"    // optional, max 500 chars — see below
     }
   ],

@@ -82,22 +82,23 @@ Generate one asset per row — no upfront A/B/C. If the user wants alternatives,
     └── pl-scale.ts           # CLI: nearest-neighbor 3× upscale (Phase 6, local-only)
 ```
 
-Outputs land in `stories/<slug>/assets/` (gitignored):
+Outputs land in `stories/<slug>/assets/` (gitignored). The brief itself sits alongside `assets/`, not inside it (it's an editable input, not a generated artifact):
 
 ```
-stories/<slug>/assets/
-├── brief.md
-├── 01-cast/      02-<slug>.png  03-<slug>.png  …          (transparent 512×512)
-├── 02-places/    07-<slug>.png  08-<slug>.png  …          (transparent 512×512)
-├── 03-items/     11-<slug>.png  12-<slug>.png  …          (transparent 512×512)
-├── 04-cover/     21-cover.png                                            (512×512)
-├── 05-scenes/    31-<slug>.png  32-<slug>.png  …          (512×512)
-└── 06-3x/        (Phase 6 — mirrors the five phase folders at 3× resolution; all 1536×1536)
+stories/<slug>/
+├── <slug>-brief.md         # input to this skill (produced by wondo-interactive-fiction or wondo-rework)
+└── assets/                 # outputs (gitignored)
+    ├── 01-cast/      02-<slug>.png  03-<slug>.png  …          (transparent 512×512)
+    ├── 02-places/    07-<slug>.png  08-<slug>.png  …          (transparent 512×512)
+    ├── 03-items/     11-<slug>.png  12-<slug>.png  …          (transparent 512×512)
+    ├── 04-cover/     21-cover.png                                            (512×512)
+    ├── 05-scenes/    31-<slug>.png  32-<slug>.png  …          (512×512)
+    └── 06-3x/        (Phase 6 — mirrors the five phase folders at 3× resolution; all 1536×1536)
 ```
 
 ## Inputs
 
-- **Required:** a story slug and an existing `stories/<slug>/brief.md`. The brief is the output of the upstream Wondo skill (`wondo-rework` or `wondo-interactive-fiction`).
+- **Required:** a story slug and an existing `stories/<slug>/<slug>-brief.md`. The brief is the output of the upstream Wondo skill (`wondo-rework` or `wondo-interactive-fiction`).
 
 If the user invokes the skill without a slug, ask which story. If the brief is missing, tell them to run the upstream skill first.
 
@@ -105,10 +106,10 @@ If the user invokes the skill without a slug, ask which story. If the brief is m
 
 The brief is the contract — every prompt this skill sends comes from it.
 
-1. Look for `stories/<slug>/brief.md`. If it exists, read it and proceed to Phase 1.
+1. Look for `stories/<slug>/<slug>-brief.md`. If it exists, read it and proceed to Phase 1.
 2. If it doesn't exist, tell the user:
 
-   > No brief found at `stories/<slug>/brief.md`. Run `wondo-rework` or `wondo-interactive-fiction` first — their final phase produces the brief.
+   > No brief found at `stories/<slug>/<slug>-brief.md`. Run `wondo-rework` or `wondo-interactive-fiction` first — their final phase produces the brief.
 
 3. Stop. Don't fabricate a brief from the Ink file directly; that work belongs upstream.
 

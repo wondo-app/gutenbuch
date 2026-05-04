@@ -28,7 +28,7 @@ Flags:
   --factor      Integer scale factor. Default 3.
   --input-dir   Override input directory (defaults to stories/<slug>/assets).
                 Output always goes to <input-dir>/06-3x/.
-  --force       Overwrite files in 05-3x/ that already exist.
+  --force       Overwrite files in 06-3x/ that already exist.
 `);
   process.exit(2);
 }
