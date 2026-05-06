@@ -7,7 +7,7 @@ description: Prompt-asset bundle for generating a Wondo Ink outline (20-30 knots
 
 This skill is **not a Claude authoring session** like `wondo-interactive-fiction` or `wondo-rework`. It is a **prompt-asset bundle** — a single `bundle.json` plus a human-readable cheatsheet — designed to be deployed inside a Cloudflare Worker that calls Workers AI.
 
-The deploying Worker reads `bundle.json`, builds a `messages` array, and sends one round-trip per gate to a small/fast model (target: Kimi 2.5). The author drives the flow through 5 simple gates against a story brief; the model returns valid Ink syntax that pastes cleanly into Inky offline.
+The deploying Worker reads `bundle.json`, builds a `messages` array, and sends one round-trip per gate to a small/fast model (target: Qwen3-30B-A3B; fallbacks include `gpt-oss-20b` and `kimi-k2.5`). The author drives the flow through 3 gates against a story brief; the model returns valid Ink syntax that pastes cleanly into Inky offline.
 
 ## Where the bundle lives
 
@@ -21,7 +21,7 @@ The deploying Worker reads `bundle.json`, builds a `messages` array, and sends o
 
 `bundle.json` is the **canonical, single source of truth**. Every machine-consumed string (system prompt, gate templates, JSON schemas, few-shot transcripts) lives inside it. Author the markdown sources alongside if you want a human-readable mirror, then hand-update `bundle.json` — there is no build step.
 
-## Editorial tenets surfaced in v1.3.0
+## Editorial tenets
 
 Beyond Ink syntax, the bundle teaches the small LLM the **tenets of game narrative writing** (adapted from spec-kit's preset). Specifically:
 
@@ -30,26 +30,21 @@ Beyond Ink syntax, the bundle teaches the small LLM the **tenets of game narrati
 - **Scene-integrity rule** — every non-ending knot's prose paragraph must accomplish ≥2 of {agency = state shifts; character = NPC/protagonist reveals a facet; world = sensory detail or rule established}.
 - **Subplot tracking** — if the brief implies a secondary thread, the prose weaves a start beat, 1–3 develop beats, and a resolve beat. 0–3 subplots; single-arc stories are fine.
 - **Three-path preference** — choice nodes prefer 3 distinct options when feasible; 2-option nodes are tolerated only when the fork is between two equally weighty values.
+- **Mechanic-hook taxonomy on metrics** (v1.4.0) — Gate 2 metric declarations carry a trailing `// <hook>, displayed|hidden` comment where `<hook>` is one of `flag | counter | visited | inventory | timer | trust | currency | npc_state | ending_condition | knowledge | clue | choice_memory`. This mirrors the same taxonomy the Claude authoring skills record in `{slug}-constitution.md`. Numeric ranges are no longer in the comment — the initial value and the call sites convey the range implicitly.
 
 These rules live in `bundle.json` systemPrompt + Gate 3 userTemplate as natural-language constraints. They mirror the editorial layer that `wondo-interactive-fiction` and `wondo-rework` apply via their constitution artifact (`references/craft-rules.md`); the small-LLM bundle inlines a compressed version since it can't load files at runtime on Workers AI.
 
-## v1.3.0 — dropped intermediate skeleton gate
+## The three gates (v1.3.0)
 
-v1.2.0 had four gates (brief → state_metrics → skeleton → assemble) where the model first emitted a JSON knot graph and then re-emitted it as Ink in a separate pass. In practice small/fast LLMs underperformed at producing strict-schema knot graphs and then maintaining graph fidelity through the prose pass. v1.3.0 collapses the back half: **Gate 3 (assemble) writes the .ink directly** from the brief + state declarations, with the editorial tenets enforced as natural-language constraints in the user template. The few-shots already labelled their assemble step as "Gate 3 (assemble)", so they are now consistent with gate numbering.
+The Worker (not the model) advances the gate index. Each gate is one round-trip with a JSON-schema-constrained response.
 
-## The five author-facing gates
-
-The Worker (not the model) advances the gate index. Each gate is one round-trip.
-
-| # | Gate | Author input | Model output |
+| # | Gate | Author input | Model output (schema) |
 |---|---|---|---|
-| 1 | **Brief** | 200-800 word story brief | Echo summary + 0-5 clarifying questions |
-| 2 | **Style & voice** | POV, tense, register choices | `// POV:` block + 1-paragraph voice sample |
-| 3 | **Items & locations review** | Author edits model-proposed list (≤5 items, ≤4 locations) | `VAR has_<item> = false` lines + `LIST locations = (...)` |
-| 4 | **Endings review** | Author edits model-proposed 3-4 endings with target % | `// Endings (locked at Gate 4):` block + `=== END_<name> ===` stubs |
-| 5 | **Assets review** | Author edits model-proposed cover + 4-6 scene-beat ideas | Inline `// ASSET:` comments to attach to specific knots |
+| 1 | **Brief** | Free-form story brief, optional `prose_profile`, `vocabulary_register`, `target_audience`, `reading_level_target`, `content_warnings` | `gate1Out`: `echo` summary + `questions[]` (0–5 clarifying questions; non-empty when brief is short or the editorial fields are absent) |
+| 2 | **State & metrics** | CSV of items, locations, metrics | `state_metricsOut`: `var_declarations[]` (0–5 `VAR has_<item> = false`), `metric_declarations[]` (0–3 `VAR <name> = <n>` with `// <range>, displayed\|hidden`), `list_declaration` (single `LIST locations = …` or empty) |
+| 3 | **Assemble** | (none — uses locked Gates 1–2) | `assemble`: `{ "ink": "<full .ink as one string>" }` — 20–30 knots, 3–4 endings, full file with title comment, state header, VAR/LIST declarations, `-> start`, and all knots in one pass |
 
-Then a **Gate 6 assemble** call (orchestrator-fired, not author-facing) returns the final `.ink` as `{ "ink": "..." }`.
+Gate 3 is a single-pass write: there is no intermediate skeleton graph. The model designs the knot structure and writes prose together, with editorial tenets (scene integrity, visible consequences, subplots, anti-cliché) enforced as natural-language constraints in the Gate 3 user template. v1.2.0 had a separate skeleton gate; small/fast LLMs underperformed at producing a strict knot-graph JSON and then maintaining graph fidelity through a separate prose pass, so v1.3.0 dropped it.
 
 ## Ink concepts the model teaches
 
@@ -100,5 +95,5 @@ Change `bundle.model.id`. Kimi 2.5 is the design target; `bundle.model.fallbacks
 
 - Ink validation runs (`verify-ink.ts` belongs to `wondo-interactive-fiction`; outputs of this skill are tested by the deploying app, not here)
 - Full prose authoring (output is one short paragraph per knot — the author finishes prose later in Inky or via `wondo-interactive-fiction`)
-- Assets generation (downstream `wondo-pixellab-assets` consumes the inline `// ASSET:` comments this skill emits)
+- Assets generation (this skill does not emit `// ASSET:` comments; downstream illustration work belongs to `wondo-pixellab-assets`, which reads the asset brief produced by `wondo-interactive-fiction` or `wondo-rework`)
 - A runnable Worker (this is prompt assets only; the Worker itself is the deploying app's responsibility)
