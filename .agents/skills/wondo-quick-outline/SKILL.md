@@ -21,7 +21,7 @@ The deploying Worker reads `bundle.json`, builds a `messages` array, and sends o
 
 `bundle.json` is the **canonical, single source of truth**. Every machine-consumed string (system prompt, gate templates, JSON schemas, few-shot transcripts) lives inside it. Author the markdown sources alongside if you want a human-readable mirror, then hand-update `bundle.json` — there is no build step.
 
-## Editorial tenets surfaced in v1.3.0
+## Editorial tenets
 
 Beyond Ink syntax, the bundle teaches the small LLM the **tenets of game narrative writing** (adapted from spec-kit's preset). Specifically:
 
@@ -30,6 +30,7 @@ Beyond Ink syntax, the bundle teaches the small LLM the **tenets of game narrati
 - **Scene-integrity rule** — every non-ending knot's prose paragraph must accomplish ≥2 of {agency = state shifts; character = NPC/protagonist reveals a facet; world = sensory detail or rule established}.
 - **Subplot tracking** — if the brief implies a secondary thread, the prose weaves a start beat, 1–3 develop beats, and a resolve beat. 0–3 subplots; single-arc stories are fine.
 - **Three-path preference** — choice nodes prefer 3 distinct options when feasible; 2-option nodes are tolerated only when the fork is between two equally weighty values.
+- **Mechanic-hook taxonomy on metrics** (v1.4.0) — Gate 2 metric declarations carry a trailing `// <hook>, displayed|hidden` comment where `<hook>` is one of `flag | counter | visited | inventory | timer | trust | currency | npc_state | ending_condition | knowledge | clue | choice_memory`. This mirrors the same taxonomy the Claude authoring skills record in `{slug}-constitution.md`. Numeric ranges are no longer in the comment — the initial value and the call sites convey the range implicitly.
 
 These rules live in `bundle.json` systemPrompt + Gate 3 userTemplate as natural-language constraints. They mirror the editorial layer that `wondo-interactive-fiction` and `wondo-rework` apply via their constitution artifact (`references/craft-rules.md`); the small-LLM bundle inlines a compressed version since it can't load files at runtime on Workers AI.
 
