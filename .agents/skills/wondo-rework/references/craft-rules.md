@@ -230,6 +230,25 @@ Each gameplay variable declared at Gate 5 carries a hook-type tag. The vocabular
 
 Display variables (Gate 6) are not tagged with this taxonomy — they have their own visibility + nudge contract.
 
+### Wondo display directives (reader-facing)
+
+Wondo's runtime surfaces a declaration to the reader when the line carries a trailing display directive. These are orthogonal to the hook tag — any hook can be visible or hidden:
+
+- `# DISPLAY` — generic. Works with any hook (`counter`, `trust`, `currency`, `timer`, `npc_state`, etc.). Renders the value in the reader's status area.
+- `# PLACES` — Wondo shorthand for a `visited` LIST. Renders the explored-places panel.
+- `# ITEMS` — Wondo shorthand for an `inventory` VAR. Renders the items-collected panel.
+
+A declaration without a directive stays hidden — the runtime tracks the state but does not render it. Example:
+
+```
+VAR has_letter = false  // inventory  # ITEMS
+VAR resolve    = 0      // counter    # DISPLAY
+VAR lied_to_lin = false // choice_memory
+LIST locations = library, attic, garden  // visited  # PLACES
+```
+
+The Gate 6 display-variable contract still applies to anything the author chooses to surface: the value must be reader-perceptible and meaningfully nudge choices. The directives just standardize *how* it's surfaced.
+
 ---
 
 ## Accessibility (constitution fields)
