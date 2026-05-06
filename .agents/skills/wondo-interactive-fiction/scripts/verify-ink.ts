@@ -1485,9 +1485,11 @@ interface Report {
   endings: EndingVerdict[];
   knotReach: KnotReachVerdict[];
   errorBuckets: { message: string; count: number }[];
-  verdict: "pass" | "fail-static" | "fail-compile" | "fail-smoke" | "fail-distribution";
+  verdict: "pass" | "fail-static" | "fail-compile" | "fail-smoke" | "fail-distribution" | "fail-craft";
   warnings: number;
   exitCode: number;
+  craftWarnings?: string[];
+  craftFail?: boolean;
 }
 
 function renderHuman(report: Report): string {
@@ -1557,12 +1559,22 @@ function renderHuman(report: Report): string {
     }
   }
 
+  if (report.craftWarnings && report.craftWarnings.length > 0) {
+    lines.push("");
+    lines.push(`[ craft ] ${report.craftWarnings.length} warning${report.craftWarnings.length === 1 ? "" : "s"}`);
+    for (const w of report.craftWarnings) {
+      lines.push(`           ${w}`);
+    }
+  }
+
   lines.push("");
   if (report.verdict === "pass") {
     const w = report.warnings;
     lines.push(`Result: PASS${w > 0 ? ` (with ${w} warning${w === 1 ? "" : "s"})` : ""}`);
   } else if (report.verdict === "fail-distribution") {
     lines.push(`Result: FAIL — distribution rubric`);
+  } else if (report.verdict === "fail-craft") {
+    lines.push(`Result: FAIL-CRAFT — ${report.craftWarnings?.length ?? 0} craft warning${(report.craftWarnings?.length ?? 0) === 1 ? "" : "s"} (--strict-craft → exit 3)`);
   } else {
     lines.push(`Result: FAIL — ${report.verdict}`);
   }
@@ -1605,12 +1617,12 @@ function main() {
   // Phase 1.5: constitution-alignment / craft-rules (always runs; --strict-craft
   // controls escalation at the very end of main()).
   let craftWarnings: string[] = [];
-  if (!flags.json) {
+  if (!flags.quiet && !flags.json) {
     process.stderr.write(`[verify-ink] phase 1.5: constitution-alignment\n`);
   }
   const craftRes = runConstitutionAlignment(source, flags.inkFile, staticResult);
   craftWarnings = craftRes.warnings;
-  if (!flags.json) {
+  if (!flags.quiet && !flags.json) {
     for (const i of craftRes.info) {
       process.stderr.write(`  ${i}\n`);
     }
@@ -1678,7 +1690,25 @@ function main() {
   const warnings =
     staticResult.diagnostics.filter((d) => d.severity === "warn").length +
     endings.filter((e) => e.status === "warn-drift").length +
-    knotRows.filter((k) => k.status === "warn-low").length;
+    knotRows.filter((k) => k.status === "warn-low").length +
+    craftWarnings.length;
+
+  // Strict-craft escalation: if --strict-craft and there were craft warnings,
+  // upgrade a passing run to fail-craft / exit 3. Do NOT downgrade an existing
+  // failure (1 / 2) — those carry more serious gating signal.
+  const craftFail = flags.strictCraft && craftWarnings.length > 0;
+  let verdict: Report["verdict"];
+  let exitCode: number;
+  if (distFail) {
+    verdict = "fail-distribution";
+    exitCode = 2;
+  } else if (craftFail) {
+    verdict = "fail-craft";
+    exitCode = 3;
+  } else {
+    verdict = "pass";
+    exitCode = 0;
+  }
 
   const report: Report = {
     inkFile: flags.inkFile,
@@ -1701,26 +1731,14 @@ function main() {
     endings,
     knotReach: knotRows,
     errorBuckets,
-    verdict: distFail ? "fail-distribution" : "pass",
+    verdict,
     warnings,
-    exitCode: distFail ? 2 : 0,
+    exitCode,
+    craftWarnings,
+    craftFail,
   };
 
   emitReport(report, flags);
-
-  // Strict-craft escalation: if --strict-craft and there were craft warnings,
-  // upgrade a passing exit (0) to 3. Do NOT downgrade an existing failure
-  // (1 / 2) — those carry more serious gating signal.
-  let exitCode = report.exitCode;
-  if (flags.strictCraft && craftWarnings.length > 0 && exitCode === 0) {
-    if (!flags.quiet) {
-      process.stderr.write(
-        `[verify-ink] --strict-craft: ${craftWarnings.length} craft warning${craftWarnings.length === 1 ? "" : "s"} → exit 3\n`,
-      );
-    }
-    exitCode = 3;
-  }
-
   process.exit(exitCode);
 }
 
