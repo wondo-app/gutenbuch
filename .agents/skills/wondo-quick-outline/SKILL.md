@@ -21,6 +21,22 @@ The deploying Worker reads `bundle.json`, builds a `messages` array, and sends o
 
 `bundle.json` is the **canonical, single source of truth**. Every machine-consumed string (system prompt, gate templates, JSON schemas, few-shot transcripts) lives inside it. Author the markdown sources alongside if you want a human-readable mirror, then hand-update `bundle.json` — there is no build step.
 
+## Editorial tenets surfaced in v1.3.0
+
+Beyond Ink syntax, the bundle teaches the small LLM the **tenets of game narrative writing** (adapted from spec-kit's preset). Specifically:
+
+- **Anti-AI cliché filter** — universal banned phrases (always active) plus per-prose-profile lists (active when the brief sets `prose_profile`). The Gate 3 prose pass avoids them; verify-ink scans for them after.
+- **Visible consequences** — natural-language constraint in Gate 3: when a choice mutates a variable, the next 1–2 knots reached on that branch must reference the mutation in prose or via a `{var: …}` conditional. Cosmetic-only mutations are flagged at verify time as illusory.
+- **Scene-integrity rule** — every non-ending knot's prose paragraph must accomplish ≥2 of {agency = state shifts; character = NPC/protagonist reveals a facet; world = sensory detail or rule established}.
+- **Subplot tracking** — if the brief implies a secondary thread, the prose weaves a start beat, 1–3 develop beats, and a resolve beat. 0–3 subplots; single-arc stories are fine.
+- **Three-path preference** — choice nodes prefer 3 distinct options when feasible; 2-option nodes are tolerated only when the fork is between two equally weighty values.
+
+These rules live in `bundle.json` systemPrompt + Gate 3 userTemplate as natural-language constraints. They mirror the editorial layer that `wondo-interactive-fiction` and `wondo-rework` apply via their constitution artifact (`references/craft-rules.md`); the small-LLM bundle inlines a compressed version since it can't load files at runtime on Workers AI.
+
+## v1.3.0 — dropped intermediate skeleton gate
+
+v1.2.0 had four gates (brief → state_metrics → skeleton → assemble) where the model first emitted a JSON knot graph and then re-emitted it as Ink in a separate pass. In practice small/fast LLMs underperformed at producing strict-schema knot graphs and then maintaining graph fidelity through the prose pass. v1.3.0 collapses the back half: **Gate 3 (assemble) writes the .ink directly** from the brief + state declarations, with the editorial tenets enforced as natural-language constraints in the user template. The few-shots already labelled their assemble step as "Gate 3 (assemble)", so they are now consistent with gate numbering.
+
 ## The five author-facing gates
 
 The Worker (not the model) advances the gate index. Each gate is one round-trip.

@@ -51,6 +51,10 @@ Order is fixed. Each gate produces a small artifact (Ink comment block, knot stu
 
 After Gate 8, assemble the Ink file and verify it compiles.
 
+### Constitution artifact
+
+The skill writes a parallel `stories/{slug}/{slug}-constitution.md` alongside the .ink file. It is the single source of truth for editorial choices that don't fit cleanly into Ink comments — prose profile, vocabulary register, target audience, reading-level estimate, content warnings, NPC voice signatures, subplot registry, and per-variable mechanic-hook tags. Gates 2–8 each populate one section; the .ink file references it via a `// CONSTITUTION: {slug}-constitution.md` comment in the head matter. `verify-ink.ts` reads the constitution to drive its craft-rules checks (anti-cliché scan, three-path warning, visible-consequence walk, subplot resolution, reading-level estimate). Template: `references/constitution-template.md`. Editorial principles backing the constitution: `references/craft-rules.md`.
+
 ---
 
 ## Skill arguments
@@ -246,18 +250,29 @@ POV is locked first among prose decisions because every prose decision depends o
 - **Tense:** Present or past. Present is the gamebook default for immediacy.
 - **Narrator stance:** Limited, omniscient, or unreliable. The most-skipped decision and the one most likely to cause inconsistency.
 - **Register:** One adjective — literary, conversational, hard-boiled, lyrical, comedic.
+- **Prose profile.** One of `dialogue-heavy`, `environmental`, `action-forward`, `atmospheric`, `minimalist`. Locks the prose register and activates a profile-specific anti-AI cliché list at verify time. Defaults: `environmental` for adaptation/rework of literary sources, `dialogue-heavy` for original IF. See `references/craft-rules.md § Prose profiles`.
+- **Vocabulary register.** One of `plain`, `literary`, `colloquial`, `technical`, `elevated`. Distinct from the four-tuple "register" above (which captures *tone*); this captures *word choice density and difficulty*.
+- **Target audience.** One of `all-ages`, `young-adult`, `new-adult`, `adult`. Drives content-warning policy and reading-level target.
+- **Reading-level target.** Flesch-Kincaid grade-level estimate (an integer; 6–10 is typical for `young-adult`, 8–12 for `adult`). Verify-ink computes the actual FK grade across all knot prose and warns at ≥2-grade divergence.
+- **Content warnings.** Free-form list of advisories (e.g. `["violence:moderate", "loss-of-loved-one"]`) the Story Card will surface. Validated against `target_audience` — `all-ages` cannot carry `violence:graphic`.
 
 **For self-conversion and public-domain adaptation, additionally:**
 - **Inheritance vs. shift.** State whether the Wondo POV preserves the source's or deliberately shifts it. A third-person novel becoming second-person Ink is a real authorial choice — second person invites reader identification differently than the source did. **Rework mode defaults to inheritance** (auto-detect source POV and surface for confirmation); adaptation mode treats this as an open authorial choice.
 - **For relocated public-domain adaptations:** the register must reflect the new setting. A relocated *Pride and Prejudice* in present-day Lansing can't be literary register without straining.
+- **Prose profile inheritance.** Rework mode infers prose_profile from the source text (literary atmospheric source → `atmospheric`; pulp adventure → `action-forward`) and surfaces for confirmation; adaptation mode treats it as an open choice.
 
-**Refuse to advance** if any of the four core decisions is unspecified. In rework mode, refuse to advance if the source POV cannot be inferred from the supplied text — the inheritance default needs something to inherit from.
+**Refuse to advance** if any of the four core decisions is unspecified, prose_profile is unset, vocabulary_register is unset, target_audience is unset, reading-level target is unset (estimate is fine), or content warnings are missing for `young-adult`/`new-adult`/`adult`. In rework mode, refuse to advance if the source POV cannot be inferred from the supplied text — the inheritance default needs something to inherit from.
 
-**Artifact:**
+**Artifacts:**
 
 ```ink
 // POV (locked at Gate 2): {person}, {tense}, {stance}, {register}
+// Prose profile: {profile} | Vocabulary: {register} | Audience: {target} | Reading level: grade {N}
+// Content warnings: {list}
+// CONSTITUTION: {slug}-constitution.md
 ```
+
+Gate 2 is also the gate where the skill **writes the constitution file** for the first time — populate the frontmatter, the Provenance section (from Gate 0), the Length-budget section (from Gate 1), and the POV section (from this gate). Subsequent gates append. Template: `references/constitution-template.md`.
 
 ---
 
@@ -273,21 +288,31 @@ The most common Wondo authoring mistake is introducing eight named characters in
 - **Named cast.** Up to 5. More is a red flag for typical Wondo length (Gate 1's 10–30-minute budget); push back.
 - **Screen-time budget.** Target percentage of runs each character appears in. Protagonist is 100% by definition. Below 20%, downgrade to "atmospheric" (mentioned, not interactive) or cut.
 - **Motivation.** One verb-phrase per character. Vague ("be mysterious") rejected; concrete ("recover the letter") accepted.
+- **Voice signature.** Per named character (protagonist included), record:
+  - **Vocab register** — formal / casual / slang / period / technical.
+  - **Stress fragmentation** — under pressure, do they ramble, clip, fall silent, or hold form?
+  - **Deflection strategy** — when avoiding the difficult topic, how do they redirect?
+  - **Speech tic** — one optional recurring phrase or verbal tell.
+  
+  Voice-homogeneity test: a line of this character's dialogue should not be reassignable to another named character without the name tag. If it could be swapped, the voices haven't differentiated yet — keep working until they do. See `references/craft-rules.md § NPC voice`.
 
 **For self-conversion and public-domain adaptation, additionally:**
 - **Cast inheritance.** Mark which named characters come from the source and which are new. The 5-character ceiling still applies — a *War and Peace* adaptation can't bring all 580. **Rework mode** softens the cap (the source dictates cast; explain departures rather than enforce a hard cut). **Adaptation mode** holds the strict cap.
 - **Name handling.** **Rework mode** defaults to inheriting source names verbatim (modernization is a deliberate departure that needs a reason). **Adaptation mode** treats names as open: preserved, modernized, or relocated. Elizabeth Bennet in present-day Lansing is probably Liz Bennet.
 - **Inherited motivation alignment.** For each inherited character, confirm their Wondo motivation is consistent with the source. **Rework mode** rejects motivation departures unless the author articulates the editorial reason. **Adaptation mode** accepts deliberate departures with one-sentence override reasons.
 
-**Refuse to advance** if any character lacks a motivation, more than 5 named cast without justification (adaptation mode) or without source attribution (rework mode), or screen-time budget that doesn't sum sensibly.
+**Refuse to advance** if any character lacks a motivation or a voice signature, more than 5 named cast without justification (adaptation mode) or without source attribution (rework mode), or screen-time budget that doesn't sum sensibly.
 
-**Artifact:**
+**Artifacts:**
 
 ```ink
 // Cast (locked at Gate 3):
 //   Protagonist: {name or "unnamed"} — {wants}
 //   {character} — {motivation}, screen-time {X}% of runs
+//   (full voice signatures recorded in {slug}-constitution.md § Cast voice signatures)
 ```
+
+The voice-signature table itself lives in the constitution (it doesn't fit cleanly in Ink comments). Append it to the constitution's Cast voice signatures section.
 
 ---
 
@@ -311,6 +336,19 @@ Endings are designed before content because endings define what the story is *ab
 - **Departures recorded.** Each ending that departs from the source gets one sentence on what it offers the source did not. "What if Elizabeth refused Darcy a second time" is legitimate; "I just wanted a happy ending" is not. **Rework mode** treats unauthored alternative endings as departures requiring justification; **adaptation mode** treats new endings as the default.
 
 **Refuse to advance** if an ending is named in win/lose terms, count is outside 3–7 without override, or any percentage is below 5% or above 60% without override.
+
+### Subplot registry (locked at Gate 4)
+
+After endings, declare 0–3 subplots — secondary narrative threads that aren't covered by the main divergence (a relationship arc, a side mystery, a recurring object, a slowly-revealing piece of backstory). Each subplot records:
+
+- **id** — short snake_case identifier (e.g. `lin_trust`, `clock_tower`).
+- **start knot** — where the thread first surfaces.
+- **develop knots** — 1–3 knots that advance it.
+- **resolve knot** — where it closes (can be an `END_*` or a mid-game knot).
+
+Subplots are advisory but tracked. `verify-ink.ts` walks each subplot's start → develop → resolve chain on simulated runs and warns when no walk reaches the resolve knot — that means readers can find the start and develop knots but never see the payoff. Threads that never resolve are dangling; readers feel the gap even when they can't name it.
+
+Empty registry is fine. What's not fine is unregistered subplot threads in the prose — if the author keeps mentioning Lin's trust score across chapters but it has no resolve knot, that's a craft issue.
 
 **Artifact:**
 
@@ -344,6 +382,7 @@ Conflating gameplay and display variables is the most common cause of fake-choic
 
 - **Name** (Ink-legal: snake_case, no leading numbers, no Ink keywords).
 - **Type and initial value** (`int 0`, `bool false`).
+- **Hook type.** One of `flag | counter | visited | inventory | timer | trust | currency | npc_state | ending_condition | knowledge | clue | choice_memory`. Records *why* this variable exists. Recorded in the constitution's mechanic-taxonomy table. Vocabulary borrowed from spec-kit's mechanic taxonomy; full definitions in `references/craft-rules.md § Mechanic hook taxonomy`.
 - **Gate.** Which knot does this gate? "If `has_key` is false, the cellar is unreachable" — real gate. "If `mood` is sad, the prose mentions rain" — not a gate, that's display.
 - **Mutator.** Which knot or choice changes it? If nothing changes it, it's a `CONST` or it doesn't belong here.
 
@@ -712,6 +751,7 @@ The script auto-installs `inkjs` into `~/.cache/wondo-gamebook/` on first run (a
 - `0` — all gating phases passed. Distribution table printed.
 - `1` — compile failed, runtime errored, or static phase found a structural error (dangling divert, etc.). Read the diagnostic, fix the Ink, retry. Don't present the file until exit 0.
 - `2` — compiled and walked OK, but distribution rubric failed: a declared `END_*` was never reached, or its share is below 1% / above 60% on N≥100 runs.
+- `3` — craft-rules failure (only with `--strict-craft`). Anti-cliché hit, three-path violation, forced branch, missing visible consequence, unresolved subplot, or reading-level divergence. Without `--strict-craft` these are warnings.
 - `64`, `66`, `69`, or `70` — invocation problem (bad flag, missing file, npm bootstrap failure, inkjs version mismatch).
 
 **Common failures:**
@@ -733,6 +773,7 @@ Useful flags:
 - `--seed <n>` — master seed; re-running with the same seed reproduces the same walks.
 - `--seed-run <n>` — replay a single walk number from the master seed (debug aid).
 - `--strict-reach` — gate on named knots reached <5% of runs.
+- `--strict-craft` — escalate craft-rules warnings (anti-cliché, three-path, forced branch, visible consequence, subplot resolution, reading-level divergence) to a build failure (exit 3). Without the flag, these are reported but don't gate exit 0.
 - `--no-distribution` — skip phase 4 (drop-in equivalent of the legacy bash behaviour).
 - `--quiet` — single-line PASS/FAIL on stdout.
 - `--json` — full report on stdout as JSON.
