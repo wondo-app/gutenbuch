@@ -7,6 +7,15 @@ description: Generate story-consistent pixel art for a Wondo story via the Pixel
 
 Generates a complete illustration set for a story so characters and style stay consistent across every scene. Uses the direct PixelLab API — the MCP can't pass `reference_images` with `usage_description`, so MCP-generated portraits and scenes drift visually.
 
+## Story constitution (optional)
+
+If the story directory contains `stories/{slug}/{slug}-constitution.md` (produced by `wondo-interactive-fiction` or `wondo-rework`), read it before drafting the asset brief. Use:
+
+- **`prose_profile`** — informs the visual register. `atmospheric` → low-key, mood-heavy palette; `action-forward` → high-contrast, kinetic compositions; `dialogue-heavy` → character-focused, less environmental; etc.
+- **`content_warnings`** — gate prompts that would violate them. If `target_audience` is `all-ages` and the story carries no violence warning, do not generate gore even if a knot's prose mentions an injury — describe it obliquely.
+
+The constitution is advisory at this layer. The brief template at `references/brief-template.md` remains the authoritative input. If no constitution is present, proceed as before.
+
 The shape of every run:
 
 ```

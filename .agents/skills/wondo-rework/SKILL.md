@@ -74,6 +74,10 @@ Order is fixed. Each gate produces a small comment-block artifact embedded in th
 
 After Gate 5, assemble the single-file Ink and run `verify-ink.ts`. Then draft the asset brief.
 
+### Constitution artifact
+
+The skill writes a `stories/{slug}/{slug}-constitution.md` alongside the .ink. It records prose profile, vocabulary register, target audience, reading-level estimate, content warnings, NPC voice signatures, mechanic-hook tags, and (optional) subplot registry — fields that don't fit cleanly into Ink comments. Gates 2–5 each populate one section; the .ink references it via a `// CONSTITUTION:` comment in the head matter. Verify-ink reads the constitution to drive its craft-rules checks. Template: `references/constitution-template.md`. Editorial principles backing the constitution: `references/craft-rules.md`.
+
 ---
 
 ## Gate 0 — Source
@@ -133,15 +137,25 @@ After Gate 5, assemble the single-file Ink and run `verify-ink.ts`. Then draft t
 
 - **Inheritance confirmation.** Surface the auto-detected 4-tuple (person, tense, stance, register) and ask the author to confirm. Departures are allowed but flagged: a third-person source becoming second-person Ink is a real authorial choice that changes reader identification, and rework's faithfulness intent should be checked.
 - **Register adjustment.** If the source is wildly archaic (e.g. 1840s Dickens), the author may compress register one notch (literary → conversational) to fit IF rhythm without losing voice. Record as a deliberate departure.
+- **Prose profile.** Pick one of `dialogue-heavy | environmental | action-forward | atmospheric | minimalist`. The skill should propose based on source genre (literary classic → `atmospheric` or `environmental`; pulp adventure → `action-forward`; comedy of manners → `dialogue-heavy`); author confirms. Locks the active anti-cliché list for verify-ink. See `references/craft-rules.md § Prose profiles`.
+- **Vocabulary register.** `plain | literary | colloquial | technical | elevated`. Often inherited from source.
+- **Target audience.** `all-ages | young-adult | new-adult | adult`. Drives content-warning policy and reading-level target.
+- **Reading-level target.** Flesch-Kincaid grade-level estimate. Verify-ink computes the actual FK grade and warns if it diverges by ≥2 grades.
+- **Content warnings.** List of advisories surfaced on the Story Card (e.g. `["violence:moderate", "loss-of-loved-one"]`). Validated against `target_audience`.
 
-**Refuse to advance** if the source POV cannot be inferred from the supplied text — inheritance needs something to inherit.
+**Refuse to advance** if the source POV cannot be inferred from the supplied text, prose_profile is unset, vocabulary_register is unset, target_audience is unset, or content warnings are missing for non-`all-ages` audiences.
 
-**Artifact:**
+**Artifacts:**
 
 ```ink
 // POV (locked at Gate 2): {person}, {tense}, {stance}, {register}
 //   Inherited from source.
+// Prose profile: {profile} | Vocabulary: {register} | Audience: {target} | Reading level: grade {N}
+// Content warnings: {list}
+// CONSTITUTION: {slug}-constitution.md
 ```
+
+Gate 2 is also where the constitution file is **first written** — populate frontmatter, Provenance, Length-budget, and POV sections from Gates 0–2.
 
 ---
 
@@ -153,6 +167,7 @@ After Gate 5, assemble the single-file Ink and run `verify-ink.ts`. Then draft t
 - **Named cast.** Up to 5. Names inherited from source verbatim (rework default). Screen-time budget per character (% of runs they appear in). Motivation as one verb-phrase per character — vague ("be mysterious") rejected; concrete ("recover the letter") accepted.
 - **Soft 5-character cap.** The source dictates cast in rework mode; if it has 7 named figures, push back on which 2 can become atmospheric ("mentioned, not interactive") rather than enforce a hard cut.
 - **Inherited motivation alignment.** Each character's Wondo motivation must be consistent with their source motivation. Departures need an editorial reason.
+- **Voice signature.** Per named character, record vocab register, stress fragmentation, deflection strategy, and (optional) one speech tic. The source provides most of this — distill it from passages where the character is under pressure or avoiding a hard topic. Voice-homogeneity test: a line of this character's dialogue should not be reassignable to another character without the name tag. See `references/craft-rules.md § NPC voice`. Voice signatures live in the constitution's Cast voice signatures table.
 
 **Refuse to advance** if any character lacks a motivation, or the cast exceeds 5 without source attribution.
 
@@ -180,6 +195,10 @@ After Gate 5, assemble the single-file Ink and run `verify-ink.ts`. Then draft t
 - **Departures.** Each non-canonical ending gets one sentence on what it offers the source did not. "What if Elizabeth refused Darcy a second time" is legitimate; "I just wanted a happy ending" is not.
 
 **Refuse to advance** if an ending is named in win/lose terms, count is outside 3–7 without override, or any percentage is below 5% / above 60% without override.
+
+### Subplot registry (locked at Gate 4)
+
+After endings, declare 0–3 subplots — secondary threads not covered by the main divergence (a relationship arc, a side mystery, a recurring object). Each: `id`, `start` knot, 1–3 `develop` knots, `resolve` knot. Verify-ink walks each subplot's start → develop → resolve chain and warns when no walk reaches the resolve knot. For a 10-minute single-chapter rework, 0–1 subplots is typical; 3 is the upper bound. Empty registry is fine; unregistered threads in the prose are not.
 
 **Artifact:**
 
@@ -212,7 +231,7 @@ State is the most error-prone gate and is consolidated here: gameplay variables,
 
 Change *what is reachable*. `gold > 5` gating a merchant knot is gameplay.
 
-**Per variable:** name (snake_case, Ink-legal), type + initial value, the knot it gates, and the knot or choice that mutates it.
+**Per variable:** name (snake_case, Ink-legal), type + initial value, **hook type** (`flag | counter | visited | inventory | timer | trust | currency | npc_state | ending_condition | knowledge | clue | choice_memory` — see `references/craft-rules.md § Mechanic hook taxonomy`), the knot it gates, and the knot or choice that mutates it. The hook type goes into the constitution's mechanic-taxonomy table.
 
 **Acid test:** removing the variable changes which knots are reachable across 100 runs. If removal only changes prose, move it to 5b.
 
@@ -360,11 +379,12 @@ It runs four phases in order:
 - `0` — all gating phases passed.
 - `1` — compile / static / smoke-walk failure. Read the diagnostic, fix, retry. Don't present the file until exit 0.
 - `2` — compiled and walked OK, but distribution rubric failed: a declared `END_*` was never reached, or its share is outside 1–60% on N≥100 runs.
+- `3` — craft-rules failure (only with `--strict-craft`). Anti-cliché hit, three-path violation, forced branch, missing visible consequence, unresolved subplot, or reading-level divergence. Without `--strict-craft` these are warnings.
 - `64`, `66`, `69`, `70` — invocation problem (bad flag, missing file, npm bootstrap failure, inkjs version mismatch).
 
 **Common failures:** dangling diverts (typo'd knot names — rename or add the stub); compile errors (read the inkjs message); `__max-steps` cycles (add a state mutation or choice in the cycle); ending shares outside 1–60% (add or remove choice routes to that ending); `declared ending never reached` (audit the divert chain feeding it); tilde directives printing as prose (move `~ has_key = true` to its own line).
 
-Useful flags: `--runs <n>`, `--seed <n>`, `--strict-reach`, `--no-distribution`, `--quiet`, `--json`. Full reference: `.agents/skills/wondo-rework/references/verify-ink.md`.
+Useful flags: `--runs <n>`, `--seed <n>`, `--strict-reach`, `--strict-craft`, `--no-distribution`, `--quiet`, `--json`. The `--strict-craft` flag escalates craft-rules warnings (anti-cliché, three-path, forced branch, visible consequence, subplot resolution, reading-level divergence) to a build failure (exit 3). Full reference: `.agents/skills/wondo-rework/references/verify-ink.md`.
 
 **If the script can't run** (no Node, no internet for the one-time install, restricted environment), tell the author: "The file is unverified — paste it into the Wondo authoring editor or a local Inky session and check the validator before publish." Producing an unverified file while claiming it's verified is the failure mode this section exists to prevent.
 
