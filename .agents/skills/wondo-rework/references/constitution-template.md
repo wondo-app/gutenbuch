@@ -12,8 +12,7 @@ Lives at `stories/{slug}/{slug}-constitution.md`.
 ---
 slug: {slug}
 title: {Story Title}
-mode: {original | self-conversion | public-domain-adaptation}
-faithfulness: {rework | adaptation}
+provenance: {self-conversion | public-domain-adaptation}
 pov: {first | second | third}
 tense: {past | present}
 narrator_stance: {limited | omniscient | unreliable}
@@ -23,8 +22,7 @@ vocabulary_register: {plain | literary | colloquial | technical | elevated}
 target_audience: {all-ages | young-adult | new-adult | adult}
 reading_level_target: {grade-N integer estimate, e.g. 8}
 content_warnings: [list, e.g. "violence:moderate", "loss-of-loved-one"]
-length_budget_minutes: {N, 10–30}
-chapter_count: {N, 1 for rework}
+length_budget_minutes: {N, 8–15}
 ratified: {YYYY-MM-DD}
 ---
 
@@ -37,7 +35,6 @@ ratified: {YYYY-MM-DD}
 - Total runthrough: {N} minutes
 - Average single-path words: ~{N × 200}
 - Total prose budget (multi-path ~2×): ~{N × 400}
-- Chapters ({count}): {chapter list with names and minutes; for rework, single chapter}
 
 ## POV (Gate 2)
 - Person, tense, narrator stance, register: {p, t, s, r}
@@ -112,10 +109,14 @@ Any deliberate violations of the craft rules or Wondo thresholds, with rationale
 8. **After Gate 8** (or earlier if the author articulates them) the subplot registry is filled in.
 9. The override log accumulates as the gates surface deliberate threshold violations.
 
-`ratified` is set on the day Gate 8 closes and the .ink file passes verify-ink. Update it when the constitution is materially edited (don't update for typos).
+`ratified` is set on the day Gate 5 closes and `{slug}-outline.ink` passes verify-ink (the Phase A hard gate). Update it when the constitution is materially edited (don't update for typos).
 
-## Sequence with the .ink file
+## Sequence with the .ink files
 
-The skill writes the constitution **alongside** the .ink, not into it. The .ink keeps its own gate-artifact comment headers (`// Cast (locked at Gate 3):` etc.) so a single-file Ink reader still gets the structural picture. The constitution carries the editorial layer (prose profile, voice signatures, accessibility, subplots) that doesn't fit cleanly into Ink comments.
+The skill writes the constitution **alongside** the two .ink files (`{slug}-outline.ink` and `{slug}.ink`), not into them. Each .ink file keeps its own gate-artifact comment headers (`// Cast (locked at Gate 3):` etc.) so a single-file Ink reader still gets the structural picture. The constitution carries the editorial layer (prose profile, voice signatures, accessibility, subplots) that doesn't fit cleanly into Ink comments.
 
-Both should agree. If they drift, the constitution is canonical for editorial questions; the Ink file is canonical for structure.
+All three should agree. If they drift, the constitution is canonical for editorial questions; the Ink files are canonical for structure. The outline and prose files share the same skeleton — they differ only in knot-body prose — so structural drift between them is itself a bug to fix.
+
+## Frozen skeleton (Phase A → Phase B)
+
+After Phase A emits `{slug}-outline.ink` and the author signs off, the skeleton is **frozen**. Phase B may not add knots, rename labels, reroute diverts, or introduce new VARs/LISTs/items. Only prose inside each knot grows. If prose drafting surfaces a real structural need, return to the relevant gate, re-emit the outline, re-verify, re-sign-off, then resume Phase B. The constitution should reflect the current outline at all times — re-emit alongside any outline change.

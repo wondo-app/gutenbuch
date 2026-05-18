@@ -11,7 +11,7 @@ metadata:
 
 # Wondo Gamebook: Gated Authoring Skill
 
-Walk a Wondo author through nine sequential editorial gates, then produce a verified Ink gamebook file. Gates are **hard** — no Ink is produced until all nine are resolved. If the author asks to skip ahead, name the missing gate and run it.
+Walk a Wondo author through nine sequential editorial gates, then produce two verified Ink gamebook files: a wired-and-working outline (`{slug}-outline.ink`) that gates the full-prose final (`{slug}.ink`). Gates are **hard** — no Ink is produced until all nine are resolved. If the author asks to skip ahead, name the missing gate and run it.
 
 This skill is constructive, not diagnostic. The author hasn't written anything yet; you're the editor at the start, preventing the structural mistakes that surface later as analytics warnings, fake choices, unreachable endings, and unmaintainable state.
 
@@ -27,9 +27,18 @@ Throughout the skill, placeholders use curly braces — never angle brackets.
 - Choice density around 1 choice per 100–200 prose words
 - Mean branching factor 2.0–3.5
 
-**Wondo is a serial reading platform.** Stories are read across multiple sessions, often on phones, often a chapter at a time. Total runthrough time is bounded (10–30 minutes), and chapters carry the serial rhythm (4–7 minutes each). The length budget is locked early — Gate 1 — because every later cap depends on it.
+**Wondo is a session-bounded reading platform.** Stories are read on phones, in single or repeated sessions. Total runthrough time is bounded (10–30 minutes). The length budget is locked early — Gate 1 — because every later cap depends on it.
 
 If the gates are honored, the analytics are downstream of the design.
+
+## Outline-first principle
+
+The skill ships **two monolithic `.ink` files** per story. No chapter splits, no `INCLUDE` directives, no sequential-release audit. Structure is resolved end-to-end in the outline file and frozen before any prose is written.
+
+- **`{slug}-outline.ink`** — produced after Gate 8. Every knot, choice, divert, VAR/LIST, item, and `=== END_* ===` resolved. Each knot carries **one short prose paragraph** that establishes scene, voice, and stakes — enough that the file plays end-to-end as a working gamebook. This file alone is shippable.
+- **`{slug}.ink`** — produced only after the outline file verifies clean and the author explicitly signs off. Same structure as the outline, with each knot expanded to full prose. The skeleton is **frozen**: no new knots, no renamed labels, no new VARs/LISTs/items. Only prose inside knots grows.
+
+"Outline gates prose" is the load-bearing rule. If the prose pass surfaces a structural need (a missing branch, an item with no use), the author returns to the relevant gate and re-emits the outline before resuming.
 
 ---
 
@@ -40,7 +49,7 @@ Order is fixed. Each gate produces a small artifact (Ink comment block, knot stu
 | # | Gate | Question | Artifact |
 |---|---|---|---|
 | 0 | **Provenance** | Original IF, self-conversion, or public-domain adaptation? | `// Provenance:` header |
-| 1 | **Length budget** | Total runthrough minutes, chapter targets, source / gameplay / path word counts? | `// Length budget:` header |
+| 1 | **Length budget** | Total runthrough minutes, source / gameplay / path word counts? | `// Length budget:` header |
 | 2 | **POV** | Voice, tense, person? | `// POV:` header |
 | 3 | **Characters** | Who's in this story, how often? | `// Cast:` table |
 | 4 | **Endings** | Conclusions, named, with target distributions? | `=== END_x ===` stubs |
@@ -49,7 +58,7 @@ Order is fixed. Each gate produces a small artifact (Ink comment block, knot stu
 | 7 | **Items** | Boolean inventory tokens, picked up where, used where? | `VAR has_x = false` + pickup/use knots |
 | 8 | **Maps** | Sets of locations or states forming the structural skeleton? | `LIST` declarations + knot skeleton |
 
-After Gate 8, assemble the Ink file and verify it compiles.
+After Gate 8, run the two-phase assembly: emit `{slug}-outline.ink`, verify it, get explicit author sign-off, then emit `{slug}.ink` with full prose and verify again.
 
 ### Constitution artifact
 
@@ -63,10 +72,8 @@ The skill accepts a positional source path and optional flags. Arguments are **s
 
 ```
 /wondo-interactive-fiction [<source-path>] \
-  [--mode=rework|adaptation] \
   [--slug=<slug>] \
   [--minutes=<10-30>] \
-  [--chapters=<3-7>] \
   [--endings=<3-7>] \
   [--pov=<person>-<tense>-<stance>-<register>]
 ```
@@ -74,10 +81,8 @@ The skill accepts a positional source path and optional flags. Arguments are **s
 | Arg | Pre-fills | Default if omitted |
 |---|---|---|
 | `<source-path>` (positional) | Gate 0 source detection | Original IF (no source) |
-| `--mode=rework\|adaptation` | Gate 0 faithfulness intent | ask at Gate 0 |
 | `--slug=<slug>` | Gate 0 working title / slug | ask |
 | `--minutes=<n>` | Gate 1 total runthrough | ask |
-| `--chapters=<n>` | Gate 1 chapter count | derive from `minutes / 5` |
 | `--endings=<n>` | Gate 4 ending count | 5 |
 | `--pov=...` | Gate 2 (4-tuple, e.g. `second-present-limited-hardboiled`) | ask |
 
@@ -99,49 +104,16 @@ If a flag's value violates a gate's threshold (e.g. `--minutes=45`), refuse to l
 
 ---
 
-## Mode fork: rework vs. adaptation
-
-Two distinct authoring stances, both valid IF treatments of an existing source:
-
-| Mode | Source treatment | Prose ownership | Output shape |
-|---|---|---|---|
-| **rework** (faithful conversion) | Preserve voice, names, setting, canonical arc | Skill drafts prose by paraphrasing the source into IF rhythm; author edits | Complete `.ink` ready to play; prose lands at gate-output time |
-| **adaptation** (transformative) | Free to modernize, rename, reframe, restructure | Skill produces structure only; author writes prose | `[PROSE: ...]` placeholders mark drafting hooks; structure compiles and walks but reads as stub |
-
-**Default is `adaptation`** — it's the safer stance (doesn't presume to write the author's voice) and matches the skill's "produce structure, author writes prose" foundation. Reworks override that rule for source-derivable prose.
-
-The mode propagates through every gate. Side-by-side defaults:
-
-| Decision | Rework default | Adaptation default |
-|---|---|---|
-| Cultural context (Gate 0, public-domain) | Preserved | Modernized |
-| Cast names (Gate 3) | Inherited from source | Open to modernize/relocate |
-| POV (Gate 2) | Inherits from source | Open authorial choice |
-| Canonical ending (Gate 4) | Preserved as dominant | Author's choice (one of: preserved-as-ending / preserved-as-dominant / absent) |
-| 5-character cap (Gate 3) | Soft (source dictates cast; explain departures) | Strict |
-| Knot bodies | Full prose paraphrased from source | `[PROSE: ...]` drafting hooks |
-
-The mode does NOT change:
-- The 9 gates themselves (every gate still runs)
-- Verification rubric (Insights distribution targets, knot reach, choice density)
-- Length budget bounds (10–30 min, 4–7 min/chapter)
-- Variable ceilings (8 gameplay + 8 display + 5 items + 3 maps)
-- Sequential-release audit (no skip-jumps, no backward diverts)
-
-**Refuse to advance** without a mode decision. If `--mode` isn't supplied and the author can't articulate which they want at Gate 0, run a one-question diagnostic: *"If a reader compared the published gamebook to the source, would you want them to say 'this is a faithful interactive version' (rework) or 'this is a different work that converses with the source' (adaptation)?"*
-
----
-
 ## Gate 0 — Provenance
 
 **Question:** Is this original interactive fiction, a conversion of the author's own existing fiction, or an adaptation of a public-domain work?
 
-The answer changes how every later gate is framed. Original IF is design; self-conversion is translation; public-domain adaptation is interpretation plus copyright.
+The answer changes how later gates are framed. Original IF is design; self-conversion is translation; public-domain adaptation is interpretation plus copyright.
 
 **The three branches:**
 
 - **Original** — new IF, no source. Later gates run as designed.
-- **Self-conversion** — the author's own existing fiction (published novel, drafted novella, serialized prose). The dominant problem is faithfulness.
+- **Self-conversion** — the author's own existing fiction (published novel, drafted novella, serialized prose). The dominant problem is faithfulness to the source.
 - **Public-domain adaptation** — the author does not own the source. Dominant problems are copyright edges (translations, annotated editions, and other derivatives are often in copyright even when the underlying text isn't), cultural context, and attribution.
 
 **Decisions to extract from the author:**
@@ -152,31 +124,25 @@ For all branches:
 
 For self-conversion:
 - **Source provenance.** Source title, status (published, drafted, or WIP). Word count is locked at Gate 1.
-- **Faithfulness intent.** Same `rework` / `adaptation` fork as public-domain adaptations: rework = preserve the source's voice, names, setting, and canonical arc; adaptation = treat the original as material and remix freely. "Branched faithfulness" maps to rework; "source as material" maps to adaptation. If `--mode` was supplied, surface and confirm.
-- **Canonical ending.** Preserved as one Wondo ending, preserved as the dominant Wondo ending, or absent. Defaults to *preserved-as-dominant* in rework mode. Gate 4 will hold the author to this.
+- **Canonical ending.** Preserved as one Wondo ending, preserved as the dominant Wondo ending, or absent. Gate 4 will hold the author to this.
 
 For public-domain adaptation:
 - **Source verification.** Title, author, original publication year. Author confirms in plain language that the source is public-domain in their jurisdiction. If they aren't sure, refuse — confirming is the author's responsibility. Auto-detect title/author/year from the Project Gutenberg header when present and surface for confirmation.
 - **Edition risk.** Author confirms they're working from an out-of-copyright edition. Translations of public-domain works are a common copyright trap; a 2026 English-language *Crime and Punishment* is almost certainly an in-copyright translation.
-- **Faithfulness intent.** `rework` (faithful conversion: preserve voice, names, setting, canonical arc) or `adaptation` (transformative: modernize/rename/restructure as desired). See "Mode fork" above. If `--mode` was supplied, surface and confirm; otherwise ask. Defaults flow into Gates 2/3/4 — see the side-by-side defaults table.
-- **Cultural-context stance.** Preserved, modernized, or relocated. Defaults to *preserved* in rework mode and *modernized* in adaptation mode. Propagates into Gate 2 (register) and Gate 3 (names).
+- **Cultural-context stance.** Preserved, modernized, or relocated. Propagates into Gate 2 (register) and Gate 3 (names).
 - **Attribution.** How the source is credited in the Wondo publication. Default: an "Adapted from..." line surfaced in the story description, not buried.
 
-**Refuse to advance** if the branch is unclear; if self-conversion or public-domain adaptation lacks faithfulness intent (mode); if public-domain adaptation lacks public-domain confirmation, edition-risk acknowledgment, or cultural-context stance.
+**Refuse to advance** if the branch is unclear; if public-domain adaptation lacks public-domain confirmation, edition-risk acknowledgment, or cultural-context stance.
 
 **Artifacts:**
 
 ```ink
 // Provenance (locked at Gate 0): ORIGINAL
-//   Mode: rework | adaptation
-//   (For original IF: rework = stick to your conceived plot; adaptation = treat
-//    your concept as a quarry. Defaults to adaptation.)
 ```
 
 ```ink
 // Provenance (locked at Gate 0): SELF-CONVERSION
 //   Source: {title}, {status}
-//   Mode: rework | adaptation
 //   Canonical ending: preserved-as-ending | preserved-as-dominant | absent
 ```
 
@@ -184,7 +150,6 @@ For public-domain adaptation:
 // Provenance (locked at Gate 0): PUBLIC-DOMAIN ADAPTATION
 //   Source: {title} by {author}, {year}
 //   Edition: {out-of-copyright edition}
-//   Mode: rework | adaptation
 //   Cultural context: preserved | modernized | relocated to {setting}
 //   Attribution: {how surfaced to readers}
 ```
@@ -193,15 +158,14 @@ For public-domain adaptation:
 
 ## Gate 1 — Length Budget
 
-**Question:** What is the total runthrough time, how does it break into chapters, and what are the prose-word budgets that follow from those choices?
+**Question:** What is the total runthrough time, and what prose-word budgets follow from it?
 
-**Wondo is serial.** Readers consume stories in sessions, frequently on phones, and the platform's calibration is built around bounded session-length expectations. Length is platform-shaped, not author-discretionary.
+**Wondo is session-bounded.** Readers consume stories on phones, with bounded session-length expectations. Length is platform-shaped, not author-discretionary.
 
 - **Total runthrough (single playthrough):** 10–30 minutes. Below 10 minutes, the story doesn't justify session-attention. Above 30 minutes, retention collapses.
-- **Per chapter:** 4–7 minutes. Shorter chapters fragment beats; longer ones break the serial rhythm.
-- **Reading speed assumption:** 200 words/minute (the platform's calibration). A 5-minute chapter is ~1,000 prose words *along a single playthrough* — not 1,000 total words written, since branching authors more prose than any single playthrough reads.
+- **Reading speed assumption:** 200 words/minute (the platform's calibration). A 20-minute story reads ~4,000 prose words *along a single playthrough* — not 4,000 total words written, since branching authors more prose than any single playthrough reads.
 
-The budget gates **before** characters, endings, and variables because every later cap depends on it. A 30-minute story can sustain 5 chapters and 5 endings; a 10-minute story can't.
+The budget gates **before** characters, endings, and variables because every later cap depends on it. A 30-minute story can sustain 5 endings and more state; a 10-minute story can't.
 
 **Decisions to extract:**
 
@@ -209,15 +173,14 @@ The budget gates **before** characters, endings, and variables because every lat
 - **Total gameplay target (minutes).** A single number, 10–30.
 - **Average path words.** Total minutes × 200. The expected prose budget for a single playthrough.
 - **Total prose budget (gameplay words).** Average path × ~2 (multi-path inflation; rule-of-thumb that branching authors roughly double the prose written versus prose any one reader sees on one path). Sanity-check against the author's writing capacity.
-- **Chapter count.** Total minutes ÷ 5, rounded. A 20-minute story → 4 chapters; a 30-minute story → 5–6 chapters.
-- **Chapter targets.** Working name and target minutes (4–7) for each chapter. Sums must equal total gameplay target.
+- **Approximate knot count.** Total minutes ÷ 0.5–1, rounded — a 20-minute story typically lands 20–40 knots. Not a hard cap; the structural decisions in Gates 4–8 land the actual number.
 
-**Adaptation-specific guidance:**
+**Source-length guidance:**
 
 - **Self-conversion.** Source word count gives a faithfulness ceiling. A 50,000-word novella cannot become a 30-minute Wondo gamebook with all source content preserved — only ~6,000 prose words fit a 30-minute single path. Commit to subset-selection or compression, not preservation. Refuse if the author says "translate the whole novel."
 - **Public-domain adaptation.** Source word count gives a budget ratio. A 7,000-word pulp story plausibly targets 20-minute single-path gameplay (multi-path inflation roughly doubles to ~8,000 written words). A 200,000-word novel cannot fit at any point on the spectrum — refuse without an explicit "subset" or "compression" stance.
 
-**Refuse to advance** if total gameplay is outside 10–30 minutes; if chapter count and per-chapter minutes don't sum to the total; if a self-conversion or public-domain adaptation skips the source word count; if any chapter target is outside 4–7 minutes without an override.
+**Refuse to advance** if total gameplay is outside 10–30 minutes, or if a self-conversion or public-domain adaptation skips the source word count.
 
 **Artifact:**
 
@@ -227,14 +190,8 @@ The budget gates **before** characters, endings, and variables because every lat
 //   Total gameplay target: {N} minutes
 //   Average path words (single playthrough): ~{N × 200}
 //   Total prose budget (gameplay words, multi-path ~2×): ~{N × 400}
-//   Chapters ({count}):
-//     Chapter 1: {name} — {minutes} min   (file: 01-{slug}.ink)
-//     Chapter 2: {name} — {minutes} min   (file: 02-{slug}.ink)
-//     ...
-//   Sequential-release audit: PASS | FAIL — see "Chapter splits & sequential release" below
+//   Approximate knot count: ~{N} – ~{2N}
 ```
-
-Each chapter is its own file once "Chapter splits & sequential release" runs (after Gate 8). The Gate 1 artifact records the planned file mapping; the audit is filled in after the structural skeleton is laid down.
 
 ---
 
@@ -250,18 +207,18 @@ POV is locked first among prose decisions because every prose decision depends o
 - **Tense:** Present or past. Present is the gamebook default for immediacy.
 - **Narrator stance:** Limited, omniscient, or unreliable. The most-skipped decision and the one most likely to cause inconsistency.
 - **Register:** One adjective — literary, conversational, hard-boiled, lyrical, comedic.
-- **Prose profile.** One of `dialogue-heavy`, `environmental`, `action-forward`, `atmospheric`, `minimalist`. Locks the prose register and activates a profile-specific anti-AI cliché list at verify time. Defaults: `environmental` for adaptation/rework of literary sources, `dialogue-heavy` for original IF. See `references/craft-rules.md § Prose profiles`.
+- **Prose profile.** One of `dialogue-heavy`, `environmental`, `action-forward`, `atmospheric`, `minimalist`. Locks the prose register and activates a profile-specific anti-AI cliché list at verify time. Defaults: `environmental` for self-conversion or public-domain adaptation of literary sources, `dialogue-heavy` for original IF. See `references/craft-rules.md § Prose profiles`.
 - **Vocabulary register.** One of `plain`, `literary`, `colloquial`, `technical`, `elevated`. Distinct from the four-tuple "register" above (which captures *tone*); this captures *word choice density and difficulty*.
 - **Target audience.** One of `all-ages`, `young-adult`, `new-adult`, `adult`. Drives content-warning policy and reading-level target.
 - **Reading-level target.** Flesch-Kincaid grade-level estimate (an integer; 6–10 is typical for `young-adult`, 8–12 for `adult`). Verify-ink computes the actual FK grade across all knot prose and warns at ≥2-grade divergence.
 - **Content warnings.** Free-form list of advisories (e.g. `["violence:moderate", "loss-of-loved-one"]`) the Story Card will surface. Validated against `target_audience` — `all-ages` cannot carry `violence:graphic`.
 
 **For self-conversion and public-domain adaptation, additionally:**
-- **Inheritance vs. shift.** State whether the Wondo POV preserves the source's or deliberately shifts it. A third-person novel becoming second-person Ink is a real authorial choice — second person invites reader identification differently than the source did. **Rework mode defaults to inheritance** (auto-detect source POV and surface for confirmation); adaptation mode treats this as an open authorial choice.
+- **Inheritance vs. shift.** State whether the Wondo POV preserves the source's or deliberately shifts it. A third-person novel becoming second-person Ink is a real authorial choice — second person invites reader identification differently than the source did. Default is inheritance (auto-detect source POV and surface for confirmation); shifts get recorded as deliberate departures.
 - **For relocated public-domain adaptations:** the register must reflect the new setting. A relocated *Pride and Prejudice* in present-day Lansing can't be literary register without straining.
-- **Prose profile inheritance.** Rework mode infers prose_profile from the source text (literary atmospheric source → `atmospheric`; pulp adventure → `action-forward`) and surfaces for confirmation; adaptation mode treats it as an open choice.
+- **Prose profile inheritance.** Default is to infer prose_profile from the source text (literary atmospheric source → `atmospheric`; pulp adventure → `action-forward`) and surface for confirmation; the author can override.
 
-**Refuse to advance** if any of the four core decisions is unspecified, prose_profile is unset, vocabulary_register is unset, target_audience is unset, reading-level target is unset (estimate is fine), or content warnings are missing for `young-adult`/`new-adult`/`adult`. In rework mode, refuse to advance if the source POV cannot be inferred from the supplied text — the inheritance default needs something to inherit from.
+**Refuse to advance** if any of the four core decisions is unspecified, prose_profile is unset, vocabulary_register is unset, target_audience is unset, reading-level target is unset (estimate is fine), or content warnings are missing for `young-adult`/`new-adult`/`adult`. For self-conversion and public-domain adaptation, refuse to advance if the source POV cannot be inferred from the supplied text — the inheritance default needs something to inherit from.
 
 **Artifacts:**
 
@@ -280,7 +237,7 @@ Gate 2 is also the gate where the skill **writes the constitution file** for the
 
 **Question:** Who's in this story, how often?
 
-The most common Wondo authoring mistake is introducing eight named characters in chapter 1 and never mentioning six again. Insights' "buried scene" warning fires on knots; the underlying disease is usually a buried character.
+The most common Wondo authoring mistake is introducing eight named characters in the opening act and never mentioning six again. Insights' "buried scene" warning fires on knots; the underlying disease is usually a buried character.
 
 **Decisions to extract:**
 
@@ -297,11 +254,11 @@ The most common Wondo authoring mistake is introducing eight named characters in
   Voice-homogeneity test: a line of this character's dialogue should not be reassignable to another named character without the name tag. If it could be swapped, the voices haven't differentiated yet — keep working until they do. See `references/craft-rules.md § NPC voice`.
 
 **For self-conversion and public-domain adaptation, additionally:**
-- **Cast inheritance.** Mark which named characters come from the source and which are new. The 5-character ceiling still applies — a *War and Peace* adaptation can't bring all 580. **Rework mode** softens the cap (the source dictates cast; explain departures rather than enforce a hard cut). **Adaptation mode** holds the strict cap.
-- **Name handling.** **Rework mode** defaults to inheriting source names verbatim (modernization is a deliberate departure that needs a reason). **Adaptation mode** treats names as open: preserved, modernized, or relocated. Elizabeth Bennet in present-day Lansing is probably Liz Bennet.
-- **Inherited motivation alignment.** For each inherited character, confirm their Wondo motivation is consistent with the source. **Rework mode** rejects motivation departures unless the author articulates the editorial reason. **Adaptation mode** accepts deliberate departures with one-sentence override reasons.
+- **Cast inheritance.** Mark which named characters come from the source and which are new. The 5-character ceiling still applies — a *War and Peace* adaptation can't bring all 580. If the source's cast exceeds 5, push back on which characters can become atmospheric ("mentioned, not interactive") rather than enforce a hard cut, but record source attribution for any name beyond the cap.
+- **Name handling.** Default is to inherit source names verbatim. Modernization or relocation (Elizabeth Bennet in present-day Lansing → Liz Bennet) is a deliberate departure that gets a one-sentence reason.
+- **Inherited motivation alignment.** For each inherited character, confirm their Wondo motivation is consistent with the source. Departures get a one-sentence editorial reason.
 
-**Refuse to advance** if any character lacks a motivation or a voice signature, more than 5 named cast without justification (adaptation mode) or without source attribution (rework mode), or screen-time budget that doesn't sum sensibly.
+**Refuse to advance** if any character lacks a motivation or a voice signature, more than 5 named cast without source attribution or justification, or screen-time budget that doesn't sum sensibly.
 
 **Artifacts:**
 
@@ -332,8 +289,8 @@ Endings are designed before content because endings define what the story is *ab
 - **Ending stance.** One sentence per ending: what the protagonist is left with.
 
 **For self-conversion and public-domain adaptation, additionally:**
-- **Canonical ending placement.** From Gate 0, you know whether the source ending is preserved as one ending, the dominant ending, or absent. Hold the author to it. If "preserved as dominant," the canonical ending must be the highest-targeted ending and may need an override above 60%. **Rework mode** defaults to *preserved-as-dominant* with a target ≥ 35% (or higher if the source's ending is structurally inevitable — Cummings's gift-evaporates close, for example, can plausibly target 50%+).
-- **Departures recorded.** Each ending that departs from the source gets one sentence on what it offers the source did not. "What if Elizabeth refused Darcy a second time" is legitimate; "I just wanted a happy ending" is not. **Rework mode** treats unauthored alternative endings as departures requiring justification; **adaptation mode** treats new endings as the default.
+- **Canonical ending placement.** From Gate 0, you know whether the source ending is preserved as one ending, the dominant ending, or absent. Hold the author to it. If "preserved as dominant," the canonical ending must be the highest-targeted ending and may need an override above 60% (Cummings's gift-evaporates close, for example, can plausibly target 50%+).
+- **Departures recorded.** Each ending that departs from the source gets one sentence on what it offers the source did not. "What if Elizabeth refused Darcy a second time" is legitimate; "I just wanted a happy ending" is not.
 
 **Refuse to advance** if an ending is named in win/lose terms, count is outside 3–7 without override, or any percentage is below 5% or above 60% without override.
 
@@ -348,7 +305,7 @@ After endings, declare 0–3 subplots — secondary narrative threads that aren'
 
 Subplots are advisory but tracked. `verify-ink.ts` walks each subplot's start → develop → resolve chain on simulated runs and warns when no walk reaches the resolve knot — that means readers can find the start and develop knots but never see the payoff. Threads that never resolve are dangling; readers feel the gap even when they can't name it.
 
-Empty registry is fine. What's not fine is unregistered subplot threads in the prose — if the author keeps mentioning Lin's trust score across chapters but it has no resolve knot, that's a craft issue.
+Empty registry is fine. What's not fine is unregistered subplot threads in the prose — if the author keeps mentioning Lin's trust score across the story but it has no resolve knot, that's a craft issue.
 
 **Artifact:**
 
@@ -509,11 +466,17 @@ LIST protagonist_mood = (composed), anxious, defiant, resigned
 
 ---
 
-## Assembling the Ink File
+## Assembling the Ink files
 
-Only when all nine gate artifacts are in hand do you produce the file. The canonical Wondo layout is **split** — primary file holds metadata + variables + entry divert + chapter `INCLUDE`s; chapter files hold the knot definitions. (See "Chapter splits & sequential release" below for the why and the rules.) For very short stories (single chapter, <10 min total) a single-file layout is acceptable; for anything multi-chapter, split.
+Only when all nine gate artifacts are in hand do you produce files. The skill emits **two monolithic `.ink` files** in two phases. The outline file gates the prose file: prose authoring cannot begin until the outline verifies clean and the author signs off.
 
-**Primary file** — `stories/{slug}/{slug}.ink`:
+**File paths:**
+- `stories/{slug}/{slug}-outline.ink` — wired-and-working outline (Phase A)
+- `stories/{slug}/{slug}.ink` — full-prose final (Phase B)
+
+Both files share the same head matter (gate artifacts, VAR/LIST, `-> start`), the same knot structure, and the same endings. They differ only in what fills each knot body: one short paragraph in the outline, full prose in the final.
+
+### Shared layout
 
 ```ink
 // =====================================================
@@ -548,44 +511,78 @@ VAR ...
 // Gate 8 — Maps
 LIST ...
 
-// =====================================================
-// Story entry — must precede the chapter INCLUDEs so that after the
-// includes inline, the top-level divert appears before knot definitions.
-// =====================================================
 -> start
 
-// =====================================================
-// Chapter includes
-// =====================================================
-INCLUDE 01-setup.ink
-INCLUDE 02-{name}.ink
-// ...
-INCLUDE 0N-{name}.ink
+=== start ===
+{knot body — one paragraph in outline, full prose in final}
++ [{choice text}] -> {target_knot}
+    ~ {variable mutation}
+
+// ... rest of the story's knots ...
+
+=== END_canonical ===
+{knot body}
+-> END
+
+=== END_dignified ===
+{knot body}
+-> END
+// ... remaining endings ...
 ```
 
-**Chapter files** — `stories/{slug}/0N-{name}.ink`, one per chapter, no subdirectory:
+### Phase A — outline assembly
+
+Emit `{slug}-outline.ink` with the layout above. Every knot body is **one short prose paragraph** — three to six sentences — that establishes scene, voice, and stakes in the resolved POV. Enough that a reader walking the file gets a coherent (if compressed) read; not enough to count as the finished prose.
 
 ```ink
-// =====================================================
-// Chapter N — {name}
-// =====================================================
-
-=== {first_knot} ===
-{prose / placeholder}
-+ [{choice text}] -> {target_knot}
-
-// ... rest of the chapter's knots ...
+=== start ===
+Ray is in his study; Porky Jenks arrives sweating, with a confession and a demonstration. Establish the gift and the price by the end of the paragraph. POV: first-person, past, sardonic.
++ [Push him to demonstrate now] -> demos_arrival
+    ~ ray_self_importance = ray_self_importance + 1
++ [Hear him out first] -> setup_listen
+    ~ jenks_terror = jenks_terror - 1
 ```
 
-**Endings live in the final chapter's file.** They cannot be released as a standalone chapter on Wondo's store, so they always ship with the chapter that diverts into them. For a 5-chapter story, every `END_*` knot and the `ending_*` shim knots that route to them are in `05-{name}.ink`.
+The outline file must already be **wired and working**:
 
-**Authoring rules for the body** (from Wondo's Insights rubric, enforced by craft):
+- Every named knot reachable on ≥5% of runs.
+- Every choice changes a variable, mutates state, or leads to a different knot.
+- Branching factor 2 or 3 per choice point.
+- Every `=== END_* ===` reachable.
+- `-> start` placed before any knot definition.
+
+### Verification gate (hard)
+
+Run `verify-ink.ts` against `{slug}-outline.ink`. If it does not exit 0, fix the outline and re-run. **Do not advance to Phase B on a failed verify.** Once it exits clean, surface the distribution table to the author and ask for explicit sign-off on the structure ("Outline plays clean. Endings hit their targets. OK to start prose?"). No sign-off → no prose.
+
+### Phase B — prose assembly
+
+Emit `{slug}.ink` by copying `{slug}-outline.ink` verbatim and expanding each knot body from one paragraph to full prose under the constitution's prose profile, POV, vocabulary, and reading-level target.
+
+**Frozen skeleton.** Phase B may not change structure. No new knots. No renamed knots. No new choices, deleted choices, or rerouted diverts. No new VARs/LISTs/items. No moved or added mutations. Only the prose inside knot bodies grows.
+
+If prose drafting surfaces a real structural need (a missing branch, an item with no use), **stop Phase B**, return to the relevant gate, re-emit the outline, re-verify, re-confirm sign-off, then resume. The outline is the contract.
+
+For self-conversion and public-domain adaptation, Phase B prose is paraphrased from the source into IF rhythm — person/tense/register matching the inherited POV; voice matching the source; names matching the inherited cast. For original IF, Phase B prose is the author's invention under the constitution.
+
+```ink
+=== start ===
+A warmish afternoon last spring. I was sitting in my study trying to figure out a plot when Porky Jenks came in to see me.
+{the ~600-1000 words developing the opening beat, with Porky's confession,
+ his demonstration, and the gift's mechanics rendered in the chosen POV and prose profile}
++ [Push him to demonstrate now] -> demos_arrival
+    ~ ray_self_importance = ray_self_importance + 1
++ [Hear him out first] -> setup_listen
+    ~ jenks_terror = jenks_terror - 1
+```
+
+### Authoring rules (apply to both files)
 
 - Every named knot must be reachable on ≥5% of runs. The compiler doesn't check this; the publish-time simulator will.
 - Every choice must change a Gate 5 variable, change a Gate 6 variable, change a Gate 7 item, mutate a Gate 8 map, or lead to a different knot. None of these = fake choice. Refuse.
 - Branching factor 2 or 3 most of the time. Single-option "choices" are never acceptable — use a divert.
-- Choice density around 1 per 100–200 prose words. More feels like a flowchart; less collapses path variability.
-- Total prose written and per-chapter prose stay roughly within Gate 1's budget. Going long on early chapters squeezes the back half; going short collapses the chapter rhythm.
+- Choice density around 1 per 100–200 prose words (measured against the prose file's word count, not the outline's). More feels like a flowchart; less collapses path variability.
+- Total prose written stays roughly within Gate 1's budget. Going long on early knots squeezes the back half.
 - **Mutate state at the destination knot, not on the choice line, when downstream conditionals depend on the new value.** The form `+ [Choice] -> target` followed by indented `~ var = …` lines does sometimes leave the variable un-updated by the time the *next* knot's conditional reads it — the divert and the mutation race, and the simulator's uniform random walk can silently land in the "stale state" branch every time. The reliable pattern is to put the mutation as the first line of the destination knot:
 
   ```ink
@@ -596,154 +593,35 @@ INCLUDE 0N-{name}.ink
   {prose follows}
   ```
 
-  Choice-line mutations are still fine for variables read *much* later (e.g. accumulator state surfaced at an end-of-chapter selector). They go wrong specifically when the next knot's first action is a conditional that reads the variable.
+  Choice-line mutations are still fine for variables read *much* later (e.g. accumulator state surfaced at an end-of-story selector). They go wrong specifically when the next knot's first action is a conditional that reads the variable.
 - **Prefer explicit player choices over `{ - cond: -> target }` switches for branching that depends on per-playthrough state.** The switch syntax works reliably for "ending selectors" (variables that have stabilised by the time you read them — e.g. `morning_after_intro` reading `secrecy_intact` after every choice in the story has been made). It works less reliably for branching mid-story on a variable mutated a knot or two earlier — see the choice-line mutation note above. Two player choices that route to two narrative branches give the random walker a 50/50 split it can actually hit; a conditional reading stale state gives it a deterministic-looking bias toward whichever branch matches the unmutated value.
 
-### Knot bodies — mode-dependent
-
-**In `adaptation` mode**, knot bodies contain `[PROSE: <one-line scene-beat description>]` placeholders, real choice text, real variable mutations, and real diverts. The author writes the prose in a follow-up pass. The skeleton compiles, walks, and verifies; it just doesn't read as prose to a Wondo reader yet.
-
-```ink
-=== start ===
-[PROSE: Ray's study. Jenks arrives sweating. Establish gift via Jenks's confession.]
-+ [Push him to demonstrate now] -> demos_arrival
-    ~ ray_self_importance = ray_self_importance + 1
-+ [Hear him out first] -> setup_listen
-    ~ jenks_terror = jenks_terror - 1
-```
-
-**In `rework` mode**, knot bodies contain full prose paraphrased from the source into IF rhythm — second/third/first-person matching the inherited POV; voice matching the source register; names matching the inherited cast. The author still owns the final edit, but the skill's output is playable as-is.
-
-```ink
-=== start ===
-A warmish afternoon last spring. I was sitting in my study trying to figure out a plot when Porky Jenks came in to see me.
-{the ~600-1000 words paraphrasing Cummings's opening, broken across this knot and its
- immediate descendants, with the original beats — Porky's confession, his demonstration,
- the gift's mechanics — preserved in compressed IF rhythm}
-+ [Show me. Right now. I want to see it work.] -> demand_demo
-    ~ pushed_porky = pushed_porky + 1
-+ [Slow down. Tell me everything that's happened first.] -> get_full_story
-```
-
-The mode is recorded in the Gate 0 artifact. When assembling, check that artifact and pick the right knot-body convention. **Do not mix modes** within one file — partial rework reads as broken adaptation and vice versa.
-
 ---
 
-## Chapter splits & sequential release
+## Verifying the files compile and play
 
-Wondo releases gamebooks chapter-by-chapter. The author publishes chapter 1 first, then chapter 2 a week (or however long) later, and so on. The compiled artifact is one Ink story — INCLUDEs are inlined at compile time — but the *file layout* and the *divert graph* must respect serial release.
+Producing the files is not the last step. A file with a typo'd knot name, divert into nowhere, logical infinite loop, or an ending no run reaches can pass every authorial gate and still be unplayable. Wondo's runtime will reject some of those; Wondo's Insights simulator will flag the rest.
 
-### File layout
-
-Chapter files live alongside the primary file at the story root, no subdirectory. Numeric prefix orders them:
+The verifier runs **twice** — once against `{slug}-outline.ink` after Phase A (hard gate for Phase B), and once against `{slug}.ink` after Phase B. Both files are monolithic (no `INCLUDE` directives), so the script's INCLUDE-resolution path is unused; each run analyzes a single file.
 
 ```
-stories/{slug}/
-├── {slug}.ink         # primary: metadata, gate artifacts, VAR/LIST, -> start, INCLUDEs
-├── 01-setup.ink       # Chapter 1 knots
-├── 02-{name}.ink      # Chapter 2 knots
-├── 03-{name}.ink      # Chapter 3 knots
-├── ...                # one file per chapter target from Gate 1
-└── 0N-{name}.ink      # last chapter — also holds every END_* and ending_* knot
+# Phase A — gates Phase B
+node --no-warnings=ExperimentalWarning \
+  .agents/skills/wondo-interactive-fiction/scripts/verify-ink.ts \
+  stories/{slug}/{slug}-outline.ink
+
+# Phase B — final
+node --no-warnings=ExperimentalWarning \
+  .agents/skills/wondo-interactive-fiction/scripts/verify-ink.ts \
+  stories/{slug}/{slug}.ink
 ```
 
-The primary file is intentionally lean: nothing but configuration, the entry divert, and `INCLUDE` lines. New knots never go there. New chapters never get a separate `endings.ink` — endings always ship with the chapter that diverts into them, because Wondo cannot release "just the endings" as a standalone unit on the store.
+Each run executes four phases in order:
 
-### The `-> start` ordering rule
-
-The entry divert (`-> start`) must appear **before** the `INCLUDE` lines in the primary file. After resolution the included content inlines at the INCLUDE site, so a `-> start` placed below the INCLUDEs lands at end-of-file (after every knot definition) and Ink will not execute it as top-level entry — your story will silently produce zero-step walks at verify time.
-
-```ink
-// ... metadata, VAR, LIST ...
-
--> start                  // ✅ before the includes
-
-INCLUDE 01-setup.ink
-INCLUDE 02-demos.ink
-// ...
-```
-
-```ink
-// ... metadata, VAR, LIST ...
-
-INCLUDE 01-setup.ink
-INCLUDE 02-demos.ink
-// ...
-
--> start                  // ❌ stranded after every knot; story will not start
-```
-
-### Sequential-release audit
-
-For every chapter `N`, every divert in chapter `N`'s knots must point either to chapter `N` itself or to chapter `N+1`. **No backward diverts** (chapter 3 → chapter 1) and **no skip-jumps** (chapter 1 → chapter 4). The inlined story still works once everything is released, but a chapter can't be released alone if its knots reference content that hasn't shipped yet.
-
-Run the audit before assembling — it's a cheap regex pass over the resolved divert graph:
-
-```bash
-node -e "
-const fs = require('fs');
-const KNOTS_BY_CHAPTER = {
-  1: ['start', 'setup_listen'],
-  2: ['demos_arrival', /* ... */],
-  // ... fill from the chapter files
-};
-const knotChapter = {};
-for (const [ch, ks] of Object.entries(KNOTS_BY_CHAPTER))
-  for (const k of ks) knotChapter[k] = +ch;
-
-const src = ['01-setup.ink','02-demos.ink',/*...*/]
-  .map(f => fs.readFileSync('stories/{slug}/' + f, 'utf8')).join('\n');
-
-const knotRe = /^===\s*(\w+)\s*===/gm;
-const matches = [...src.matchAll(knotRe)];
-let issues = 0;
-for (let i = 0; i < matches.length; i++) {
-  const name = matches[i][1];
-  const start = matches[i].index;
-  const end = i+1 < matches.length ? matches[i+1].index : src.length;
-  const body = src.slice(start, end);
-  const diverts = [...new Set([...body.matchAll(/->\s*(\w+)/g)].map(m => m[1])
-    .filter(t => t !== 'END' && t !== 'DONE'))];
-  const ch = knotChapter[name];
-  for (const d of diverts) {
-    const dch = knotChapter[d];
-    if (!dch) continue;
-    if (dch < ch) { console.log('BACKWARD:', name, '(ch'+ch+') ->', d, '(ch'+dch+')'); issues++; }
-    if (dch > ch + 1) { console.log('SKIP-JUMP:', name, '(ch'+ch+') ->', d, '(ch'+dch+')'); issues++; }
-  }
-}
-console.log(issues === 0 ? 'AUDIT PASS' : 'AUDIT: ' + issues + ' issue(s).');
-"
-```
-
-A failing audit doesn't mean the story is broken — it means a chapter cannot be released on its own without dragging the referenced future content with it. Restructure the divert graph so every cross-chapter edge points forward by exactly one chapter.
-
-Record the result in the Gate 1 artifact's "Sequential-release audit:" line.
-
-### When to skip the split
-
-Single-chapter stories (10-minute total runthrough, no serial release) can stay as one file. The convention exists for the multi-chapter case; don't apply ceremony to a story that doesn't need it.
-
----
-
-## Verifying the File Compiles and Plays
-
-Producing the file is not the last step. A file with a typo'd knot name, divert into nowhere, logical infinite loop, or an ending no run reaches can pass every authorial gate and still be unplayable. Wondo's runtime will reject some of those; Wondo's Insights simulator will flag the rest.
-
-**Run `.agents/skills/wondo-interactive-fiction/scripts/verify-ink.ts {path}` after writing the file.** Pass the **primary** file path (e.g. `stories/{slug}/{slug}.ink`); the script transitively resolves `INCLUDE` directives by reading every referenced file relative to its parent's directory and inlining the content for analysis. The first stderr line reports the file count: `[verify-ink] resolved 6 files (primary + 5 INCLUDE)`.
-
-It executes four phases in order:
-
-1. **Static structural checks** — regex over the resolved (post-INCLUDE) source, before compile. Catches dangling diverts, orphan knots, tilde directives mid-line, missing endings block. The endings-block search accepts `// Endings (locked at Gate N)` for any digit, so files written under earlier skill numbering still parse.
-2. **Compile** — `inkjs.Compiler` programmatically (same compiler Wondo's runtime uses) on the resolved source. Catches syntax errors, undefined diverts, malformed conditionals.
+1. **Static structural checks** — regex over the source, before compile. Catches dangling diverts, orphan knots, tilde directives mid-line, missing endings block. The endings-block search accepts `// Endings (locked at Gate N)` for any digit, so files written under earlier skill numbering still parse.
+2. **Compile** — `inkjs.Compiler` programmatically (same compiler Wondo's runtime uses). Catches syntax errors, undefined diverts, malformed conditionals.
 3. **Smoke walk** — one fixed-seed random walk with a 5000-step cap. Catches files that compile but cycle forever, or files where `-> start` is misplaced (manifests as 1-step walks landing in `__terminal:unknown`).
 4. **Distribution** — 400 random walks (default; configurable with `--runs`). Counts which `END_*` knot each walk terminated at, compared against the targets parsed from the endings comment block. Same probe Wondo's Insights simulator runs at publish, so a passing local run predicts a clean publish.
-
-Run it directly with `node`:
-
-```
-node --no-warnings=ExperimentalWarning .agents/skills/wondo-interactive-fiction/scripts/verify-ink.ts stories/{slug}/{slug}.ink
-```
 
 The script auto-installs `inkjs` into `~/.cache/wondo-gamebook/` on first run (about 30 MB, persists across runs). Requires Node.js 22+ (24 recommended).
 
@@ -765,8 +643,7 @@ The script auto-installs `inkjs` into `~/.cache/wondo-gamebook/` on first run (a
 | `declared ending never reached` | `END_x` named in Gate 4 block but no chain reaches it | Audit the divert chain feeding it |
 | Named knot reached <5% | Buried scene; warn-only by default | Audit whether this knot belongs; if it does, raise its reach via choice routing. Pass `--strict-reach` to escalate to gating. |
 | Tilde directive prints as prose | `~ has_key = true` written inline with text | Move the tilde to its own line |
-| Smoke walk: 1-step `__terminal:unknown`, 0 prose words | `-> start` placed *after* `INCLUDE` lines in the primary file; entry divert lands post-knot-definitions | Move `-> start` *above* the `INCLUDE` block |
-| `Dangling divert: -> start` on a split file | verify-ink received a chapter file instead of the primary file (chapter files don't define `start`) | Run verify against the primary `{slug}.ink` — INCLUDEs resolve transitively from there |
+| Smoke walk: 1-step `__terminal:unknown`, 0 prose words | `-> start` placed *after* all knot definitions; entry divert lands post-knots | Move `-> start` above the first knot |
 
 Useful flags:
 - `--runs <n>` — number of distribution walks (default 400). At `<100`, distribution thresholds are suppressed (informational only).
@@ -778,7 +655,7 @@ Useful flags:
 - `--quiet` — single-line PASS/FAIL on stdout.
 - `--json` — full report on stdout as JSON.
 
-**If the script can't run** (no Node, no internet for the one-time install, restricted environment), don't skip silently. Tell the author: "The file is unverified — paste it into the Wondo authoring editor or a local Inky session and check the validator before publish." Producing an unverified file while claiming it's verified is the failure mode this section exists to prevent.
+**If the script can't run** (no Node, no internet for the one-time install, restricted environment), don't skip silently. Tell the author: "The files are unverified — paste them into the Wondo authoring editor or a local Inky session and check the validator before publish, and treat sign-off on the outline as the author's own responsibility." Producing an unverified file while claiming it's verified — or skipping the outline-to-prose gate because the verifier didn't run — is the failure mode this section exists to prevent.
 
 Full flag reference, exit codes, tunable thresholds, and extension points: `references/verify-ink.md`.
 
@@ -786,7 +663,7 @@ Full flag reference, exit codes, tunable thresholds, and extension points: `refe
 
 ## Phase 9 — Asset brief
 
-Runs in parallel with `verify-ink.ts` after all nine gates pass and the `.ink` is assembled. Produces `stories/{slug}/{slug}-brief.md`, the asset-design contract that the `wondo-pixellab-assets` skill consumes.
+Runs after Phase B's `verify-ink.ts` exits 0 on `{slug}.ink`. Produces `stories/{slug}/{slug}-brief.md`, the asset-design contract that the `wondo-pixellab-assets` skill consumes.
 
 You are the only place in the toolchain that has all the structured information the brief needs: the cast comment block (Gate 3), the endings comment block (Gate 4), the assembled knot tree (post-assembly), and the prose body (the source of "what scenes are worth illustrating"). Drafting it here means the pixellab skill never has to re-derive this information.
 
@@ -799,15 +676,15 @@ You are the only place in the toolchain that has all the structured information 
 1. **Header** — title, slug, source path (`stories/{slug}/{slug}.ink`), generation date.
 2. **Cast** — parse the `// Cast (locked at Gate 3):` comment block. Each character becomes a row with name, motivation, screen-time. Produce the per-character pixellab prompt but keep it focused on a few character details.
 3. **Endings** — parse the `// Endings (locked at Gate 4):` comment block. Endings don't get illustrations directly, but they appear in the brief as context.
-4. **Scenes** — walk knot bodies. For each knot whose body contains a clearly-illustratable beat, chapter or a frequented location, emit a scene row. Default cap: ~10 scenes; but the author can prune. Each scene row carries the knot name and a stylistic but focused description. Describe the visual elements and mood for each scene.
+4. **Scenes** — walk knot bodies. For each knot whose body contains a clearly-illustratable beat or a frequented location, emit a scene row. Default cap: ~10 scenes; but the author can prune. Each scene row carries the knot name and a stylistic but focused description. Describe the visual elements and mood for each scene.
 5. **Objects** — Optional to stories. Find objects that are plot-critical (Gate 7 items partially overlap, but pixellab's "objects" are visual props, not Gate 7 inventory tokens, so don't auto-populate from items).
 6. **Ideation prompt / cover prompt / style suffix / palette** — Generate what goes there. The author then tunes these before invoking pixellab.
 
 **Failure handling.** If the brief template can't be read, surface a one-line warning ("brief template missing — pixellab skill won't run cleanly until you grab a copy") but don't block `verify-ink.ts`'s pass/fail signal. The brief is a downstream input, not a publish blocker.
 
-**Done message.** After both `verify-ink.ts` exit 0 AND `{slug}-brief.md` is written, tell the author:
+**Done message.** After `verify-ink.ts` exits 0 on `{slug}.ink` AND `{slug}-brief.md` is written, tell the author:
 
-> Story compiled and walked clean. Brief drafted at `stories/{slug}/{slug}-brief.md`. Run `wondo-pixellab-assets` if you want illustrations, or ship the `.ink` to Wondo as-is.
+> Story compiled and walked clean (outline + prose). Brief drafted at `stories/{slug}/{slug}-brief.md`. Run `wondo-pixellab-assets` if you want illustrations, or ship the `.ink` files to Wondo as-is.
 
 ---
 
@@ -852,15 +729,13 @@ Recorded overrides are honored. Unjustified overrides aren't — push back with 
 
 **The Silent Display Variable.** A "display variable" the reader can't actually see on a single playthrough. Apply Gate 6's visibility test; cut or restate as a reader-perceptible meter.
 
-**The Skip-Jump Divert.** A chapter-N knot diverts straight into chapter N+2 (or beyond). Compiles fine, breaks serial release: chapter N can't be released without dragging future chapters along. Restructure so cross-chapter edges advance by exactly one.
+**The Stranded `-> start`.** The entry divert sits *after* the knot definitions. Compiles, no static error, but smoke walks all terminate at step 1 with `__terminal:unknown`. Move `-> start` above the first knot.
 
-**The Stranded `-> start`.** The entry divert sits *after* the `INCLUDE` block in the primary file. Compiles, no static error, but smoke walks all terminate at step 1 with `__terminal:unknown`. Move `-> start` above the INCLUDEs.
-
-**The Knot in the Primary File.** Author starts adding new knots directly to `{slug}.ink` instead of the chapter file. The primary is reserved for configuration; new content always lives in a chapter. Move it.
+**Skeleton Drift in Phase B.** The prose pass invents a new knot, renames a label, or reroutes a divert because the source needed it. Stop. The outline is the contract; return to the relevant gate, re-emit the outline, re-verify, re-confirm sign-off, then resume.
 
 **The Stale-State Conditional.** A knot opens with `{ - var >= 2: -> branch_a / - else: -> branch_b }` reading a variable that's mutated on a choice line one or two knots upstream. The simulator's random walk lands in the same branch every time because the upstream mutations don't propagate before the conditional reads. Symptom: one branch's reach is 0.0% in the distribution table even though path math says it should be 30%+. Fix: move the upstream mutations to the destination-knot's first line, OR replace the conditional with an explicit player choice (which the random walker splits fairly).
 
-**The Inline Divert + Indented Mutation.** A choice declared as `+ [Choice text] -> target_knot` with indented `~ var = …` lines below. Looks tidy. The divert and the mutation race; downstream conditionals reading `var` may read the un-mutated value, and the simulator silently buckets the run to the wrong branch. Move the mutation to the first line of the target knot. Choice-line mutations remain fine for variables consumed later (chapter-end selectors, accumulators), just not for variables read by the *next* knot's first conditional.
+**The Inline Divert + Indented Mutation.** A choice declared as `+ [Choice text] -> target_knot` with indented `~ var = …` lines below. Looks tidy. The divert and the mutation race; downstream conditionals reading `var` may read the un-mutated value, and the simulator silently buckets the run to the wrong branch. Move the mutation to the first line of the target knot. Choice-line mutations remain fine for variables consumed later (story-end selectors, accumulators), just not for variables read by the *next* knot's first conditional.
 
 ---
 
@@ -881,37 +756,32 @@ Inside `stories/{slug}/`:
 
 ```
 stories/{slug}/
-├── {slug}.ink          # primary file — metadata, gate artifacts, VAR/LIST,
-│                       #   -> start, INCLUDE chapter files. verify-ink.ts compiles
-│                       #   from here.
-├── 01-{name}.ink       # Chapter 1 knots
-├── 02-{name}.ink       # Chapter 2 knots
-├── ...                 # one file per Gate 1 chapter target
-├── 0N-{name}.ink       # final chapter — also holds every END_* / ending_* knot
+├── {slug}-outline.ink  # Phase A outline (one paragraph per knot, wired and working)
+├── {slug}.ink          # Phase B prose (full prose, frozen skeleton)
 ├── {slug}.txt          # raw source text for public-domain adaptations (optional)
 ├── {slug}-brief.md     # asset brief produced at Phase 9 (input to wondo-pixellab-assets)
 └── assets/             # gitignored; pixellab generates illustrations here
 ```
 
-If no project structure exists, ask first. The nine gate artifacts are embedded as comments in the primary `.ink` file — that's the persistent record.
+If no project structure exists, ask first. The nine gate artifacts are embedded as comments in both `.ink` files — that's the persistent record.
 
 ---
 
 ## Example Walkthroughs (Abbreviated)
 
-### A. Adaptation mode, original IF
+### A. Original IF
 
-**Invocation:** `/wondo-interactive-fiction --mode=adaptation`
+**Invocation:** `/wondo-interactive-fiction`
 
 **Author:** I want a Wondo gamebook about a debt collector who has to choose between mercy and survival.
 
-**Gate 0:** Original IF, mode=adaptation (from arg). Working title?
+**Gate 0:** Original IF. Working title?
 
 **Author:** *Last Stop on the Route.*
 
-**Gate 1:** Total runthrough minutes, chapter count and per-chapter targets?
+**Gate 1:** Total runthrough minutes?
 
-**Author:** 20 minutes total, 4 chapters of 5 minutes each. (Average path words: 4,000. Total prose budget: ~8,000.)
+**Author:** 20 minutes. (Average path words: 4,000. Total prose budget: ~8,000. ~25 knots.)
 
 **Gate 2:** Person, tense, narrator stance, register?
 
@@ -923,23 +793,23 @@ If no project structure exists, ask first. The nine gate artifacts are embedded 
 
 **Gate 4:** 3–7 endings, values-named, percentages summing to 100, one sentence stance each.
 
-*(... and so through all nine gates, then the Ink file with `[PROSE: ...]` placeholders, then `.agents/skills/wondo-interactive-fiction/scripts/verify-ink.ts`. Author writes prose in a follow-up pass.)*
+*(... and so through all nine gates. Then Phase A produces `{slug}-outline.ink` with one paragraph per knot, verify-ink runs, author signs off. Phase B copies the outline forward and expands each knot to full prose; verify-ink runs again.)*
 
-### B. Rework mode, public-domain source
+### B. Public-domain source
 
-**Invocation:** `/wondo-interactive-fiction stories/pg76899.txt --mode=rework --slug=saved-new-york --minutes=20 --chapters=5`
+**Invocation:** `/wondo-interactive-fiction stories/pg76899.txt --slug=saved-new-york --minutes=20`
 
-**Gate 0:** Auto-detected from PG header — "The Man Who Saved New York" by Ray Cummings, 1943; US-PD per the header. Mode=rework (from arg). Author: confirm PD claim in your jurisdiction, edition is the PG eBook (not a translation/annotation), cultural context = preserved (rework default), attribution = "Adapted from..." in story description.
+**Gate 0:** Auto-detected from PG header — "The Man Who Saved New York" by Ray Cummings, 1943; US-PD per the header. Author: confirm PD claim in your jurisdiction, edition is the PG eBook (not a translation/annotation), cultural context = preserved, attribution = "Adapted from..." in story description.
 
-**Gate 1:** Source word count auto-detected (~7,200). Total 20 min, 5 chapters of 4 min each (from arg). Chapter names: Setup / Demos / Scheme / Climax / Fallout — author confirms.
+**Gate 1:** Source word count auto-detected (~7,200). Total 20 min (from arg). ~25 knots.
 
-**Gate 2:** POV inheritance defaults from source: first-person, past tense, unreliable, sardonic-pulpy register. Author confirms (or shifts: e.g., past → present is a deliberate departure).
+**Gate 2:** POV inherited from source: first-person, past tense, unreliable, sardonic-pulpy register. Author confirms (or shifts: e.g., past → present is a deliberate departure).
 
-**Gate 3:** Cast inherited from source — Ray, Porky Jenks, Lisbeth, Baldy Green. Names preserved (rework default; modernization would be a flagged departure). Motivations match source.
+**Gate 3:** Cast inherited from source — Ray, Porky Jenks, Lisbeth, Baldy Green. Names preserved. Motivations match source.
 
-**Gate 4:** 4 endings, canonical preserved-as-dominant at ~50% (Cummings's gift-evaporates close); remaining ~50% across 3 alternative endings the gates and the simulator together justify (e.g., the Green Giant fight goes worse, the demo escalates, the press hears about it).
+**Gate 4:** 4 endings, canonical preserved-as-dominant at ~50% (Cummings's gift-evaporates close); remaining ~50% across 3 alternative endings (the Green Giant fight goes worse, the demo escalates, the press hears about it).
 
-*(... gates 5–8 lock state; assembly produces full prose paraphrased from Cummings's text in IF rhythm — playable as-is when verified.)*
+*(... gates 5–8 lock state. Phase A produces an outline of ~25 knots with one paragraph each, paraphrasing Cummings's opening, demonstration, scheme, climax, and fallout beats. Verify-ink passes, author signs off. Phase B expands each knot to the full prose budget — sardonic-pulpy first-person past, names and beats preserved.)*
 
 ---
 
@@ -947,10 +817,11 @@ If no project structure exists, ask first. The nine gate artifacts are embedded 
 
 - Produce Ink before all nine gates are resolved.
 - Skip a gate at the author's request without an explicit override reason recorded as a comment.
-- Present the Ink file as done before `verify-ink.ts` exits 0, or — when the script can't run — without explicitly telling the author the file is unverified.
-- Write prose for the author **in adaptation mode**. Produce structure (knot stubs, divert skeletons, variable declarations); the author writes prose. **In rework mode**, this rule inverts: write the prose by paraphrasing the source into IF rhythm, since the voice and content are the source's, not the author's invention. Either way, never invent prose for an adaptation; never refuse to draft prose for a rework.
-- Mix modes within one file. A partially-prose, partially-placeholder skeleton reads as broken in either direction. Pick the mode at Gate 0 and hold it.
-- Apply the gates to non-Wondo Ink work. Thresholds are calibrated to Wondo's Insights rubric and serial-format budget.
+- Emit `{slug}.ink` (the prose file) before `verify-ink.ts` exits 0 on `{slug}-outline.ink` and the author signs off.
+- Present either file as done before `verify-ink.ts` exits 0 against it, or — when the script can't run — without explicitly telling the author the files are unverified.
+- Emit `[PROSE: ...]` placeholders. The outline file carries one short paragraph per knot; the prose file carries full prose. Placeholders are never the output.
+- Mutate structure during Phase B. The outline is the contract; structural changes go back to the relevant gate, re-emit the outline, re-verify, re-sign-off.
+- Apply the gates to non-Wondo Ink work. Thresholds are calibrated to Wondo's Insights rubric and session-bounded format.
 - Pretend the gates don't have costs. They take time. Acknowledge that. Run them anyway.
 
 ---

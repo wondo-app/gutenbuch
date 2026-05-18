@@ -1,6 +1,6 @@
 ---
 name: wondo-rework
-description: Compress a public-domain or self-owned source into a single-chapter Wondo gamebook in Ink. Rework mode is locked (faithful conversion, source POV preserved). Walks the author through six tight gates, then assembles and verifies a single `.ink` file with the same `verify-ink.ts` script the full skill uses. Use when the user says "rework this for Wondo," "convert this short story into a Wondo gamebook," "single-chapter Wondo Ink," or hands over a Project Gutenberg `.txt`. Prefer the full `wondo-interactive-fiction` skill for multi-chapter, original IF, or adaptations that modernize/relocate the source.
+description: Compress a public-domain or self-owned source into an outline-first Wondo gamebook in Ink. Rework mode is locked (faithful conversion, source POV preserved). Walks the author through six tight gates, then assembles two files — a wired and working `{slug}-outline.ink` and, once verified and signed off, the full-prose `{slug}.ink` — verified with the same `verify-ink.ts` script the full skill uses. Use when the user says "rework this for Wondo," "convert this short story into a Wondo gamebook," "outline-first Wondo Ink," or hands over a Project Gutenberg `.txt`. Prefer the full `wondo-interactive-fiction` skill for longer runtimes (15+ min), original IF, or adaptations that modernize/relocate the source.
 license: MIT
 metadata:
   type: constructive
@@ -11,17 +11,25 @@ metadata:
 
 # Wondo Rework: Compressed Authoring Skill
 
-Take a short source text and produce a verified single-chapter Ink gamebook for Wondo. This is a stripped-down sibling of `wondo-interactive-fiction` — same validation rubric, bundled verifier, fewer decisions. The skill is self-contained: `scripts/verify-ink.ts` and `references/` (verifier reference + asset brief template) live alongside this file.
+Take a short source text and produce, in two phases, a verified Ink gamebook for Wondo: first a wired-and-working outline (`{slug}-outline.ink`), then — after the outline verifies and the author signs off — the full-prose file (`{slug}.ink`). This is a stripped-down sibling of `wondo-interactive-fiction` — same validation rubric, bundled verifier, fewer decisions. The skill is self-contained: `scripts/verify-ink.ts` and `references/` (verifier reference + asset brief template) live alongside this file.
 
 **Locked defaults** (do not ask, do not let the author override without an explicit reason):
 
 - **Mode:** `rework` (faithful conversion — voice, names, setting, canonical arc preserved)
-- **Chapters:** 1 (single-file layout, no INCLUDEs, no sequential-release audit)
 - **POV:** inherited from the source (auto-detected; surfaced for confirmation only)
-- **Total runthrough:** 10 minutes (single-session, single-chapter rhythm)
+- **Total runthrough:** 10 minutes (single-session rhythm)
 - **Endings:** 5
 
 If any of these defaults is wrong for the author's project, redirect to `wondo-interactive-fiction`.
+
+## Outline-first principle
+
+The skill ships **two monolithic `.ink` files** per story. No chapter splits, no `INCLUDE` directives, no sequential-release audit. Structure is resolved end-to-end in the outline file and frozen before any prose is written.
+
+- **`{slug}-outline.ink`** — produced after Gate 5. Every knot, choice, divert, VAR/LIST, item, and `=== END_* ===` resolved. Each knot carries **one short prose paragraph** that establishes scene, voice, and stakes — enough that the file plays end-to-end as a working gamebook. This file alone is shippable.
+- **`{slug}.ink`** — produced only after the outline file verifies clean and the author explicitly signs off. Same structure as the outline, with each knot expanded to full prose paraphrased from the source. The skeleton is **frozen**: no new knots, no renamed labels, no new VARs/LISTs/items. Only prose inside knots grows.
+
+"Outline gates prose" is the load-bearing rule. If the prose pass surfaces a structural need (a missing branch, an item with no use), the author returns to the relevant gate and re-emits the outline before resuming.
 
 ## Core principle
 
@@ -57,7 +65,7 @@ Targets the verifier enforces:
 - Source POV (person, tense, register) from the opening pages
 - Cast (named characters appearing 2+ times)
 
-If a flag violates a threshold (e.g. `--minutes=30`), refuse and redirect to `wondo-interactive-fiction` — multi-chapter is its job, not this skill's.
+If a flag violates a threshold (e.g. `--minutes=30`), refuse and redirect to `wondo-interactive-fiction` — longer runtimes are its job, not this skill's.
 
 ## The six gates
 
@@ -72,7 +80,7 @@ Order is fixed. Each gate produces a small comment-block artifact embedded in th
 | 4 | **Endings** | 3–7 conclusions, named, distributed? | `=== END_x ===` stubs |
 | 5 | **State** | Gameplay vars, display vars, items, lists? | `VAR` / `LIST` declarations + acid-test notes |
 
-After Gate 5, assemble the single-file Ink and run `verify-ink.ts`. Then draft the asset brief.
+After Gate 5, run the two-phase assembly: emit `{slug}-outline.ink`, run `verify-ink.ts` against it, get explicit author sign-off, then emit `{slug}.ink` with full prose and verify again. Only then draft the asset brief.
 
 ### Constitution artifact
 
@@ -122,7 +130,7 @@ The skill writes a `stories/{slug}/{slug}-constitution.md` alongside the .ink. I
 ```ink
 // Length budget (locked at Gate 1):
 //   Source: ~{source_words} words (public-domain)
-//   Total gameplay: {N} minutes (single chapter)
+//   Total gameplay: {N} minutes
 //   Average path words (single playthrough): ~{N × 200}
 //   Total prose budget written: ~{N × 400}
 ```
@@ -198,7 +206,7 @@ Gate 2 is also where the constitution file is **first written** — populate fro
 
 ### Subplot registry (locked at Gate 4)
 
-After endings, declare 0–3 subplots — secondary threads not covered by the main divergence (a relationship arc, a side mystery, a recurring object). Each: `id`, `start` knot, 1–3 `develop` knots, `resolve` knot. Verify-ink walks each subplot's start → develop → resolve chain and warns when no walk reaches the resolve knot. For a 10-minute single-chapter rework, 0–1 subplots is typical; 3 is the upper bound. Empty registry is fine; unregistered threads in the prose are not.
+After endings, declare 0–3 subplots — secondary threads not covered by the main divergence (a relationship arc, a side mystery, a recurring object). Each: `id`, `start` knot, 1–3 `develop` knots, `resolve` knot. Verify-ink walks each subplot's start → develop → resolve chain and warns when no walk reaches the resolve knot. For a 10-minute rework, 0–1 subplots is typical; 3 is the upper bound. Empty registry is fine; unregistered threads in the prose are not.
 
 **Artifact:**
 
@@ -225,7 +233,7 @@ After endings, declare 0–3 subplots — secondary threads not covered by the m
 
 State is the most error-prone gate and is consolidated here: gameplay variables, display variables, items, and structural lists all share the same acid-test discipline. **Run each subgate's acid test for every variable.** Conflating types is the most common source of fake-choice and buried-scene warnings at publish.
 
-**Aggregate ceiling:** 8 gameplay vars + 8 display vars + 5 items + 3 lists. For a 10-minute single-chapter rework, half of those is plenty; full ceilings are an upper bound, not a target.
+**Aggregate ceiling:** 8 gameplay vars + 8 display vars + 5 items + 3 lists. For a 10-minute rework, half of those is plenty; full ceilings are an upper bound, not a target.
 
 ### 5a. Gameplay variables
 
@@ -286,13 +294,17 @@ LIST visited_rooms = ()
 
 ---
 
-## Assembling the Ink file
+## Assembling the Ink files
 
-Single-file layout — this skill is single-chapter by definition, so no INCLUDEs and no sequential-release audit.
+Two monolithic `.ink` files per story, produced in two phases. The outline file gates the prose file: prose authoring cannot begin until the outline verifies clean and the author signs off.
 
-**File path:** `stories/{slug}/{slug}.ink`.
+**File paths:**
+- `stories/{slug}/{slug}-outline.ink` — wired-and-working outline (Phase A)
+- `stories/{slug}/{slug}.ink` — full-prose final (Phase B)
 
-**Layout:**
+Both files share the same head matter (gate artifacts, VAR/LIST, `-> start`), the same knot structure, and the same endings. They differ only in what fills each knot body: one short paragraph in the outline, full prose in the final.
+
+### Shared layout
 
 ```ink
 // =====================================================
@@ -313,7 +325,7 @@ LIST ...
 -> start
 
 === start ===
-{prose paraphrased from source into IF rhythm}
+{knot body — one paragraph in outline, full prose in final}
 + [{choice}] -> {target}
     ~ {variable mutation}
 + [{choice}] -> {target}
@@ -321,18 +333,46 @@ LIST ...
 // ... rest of the story's knots ...
 
 === END_canonical ===
-{prose}
+{knot body}
 -> END
 
 === END_dignified ===
-{prose}
+{knot body}
 -> END
 // ... remaining endings ...
 ```
 
-### Knot bodies — rework convention
+### Phase A — outline assembly
 
-Knot bodies contain **full prose paraphrased from the source into IF rhythm**: person/tense/register matching the inherited POV; voice matching the source; names matching the inherited cast. The author owns the final edit, but the skill's output is playable as-is — no `[PROSE: ...]` placeholders.
+Emit `{slug}-outline.ink` with the layout above. Every knot body is **one short prose paragraph** — three to six sentences — that establishes scene, voice, and stakes in the inherited POV. Enough that a reader walking the file gets a coherent (if compressed) read; not enough to count as the finished prose.
+
+```ink
+=== start ===
+A warmish afternoon last spring. Ray is in his study; Porky Jenks arrives sweating, with a confession and a demonstration. Establish the gift and the price by the end of the paragraph.
++ [Show me. Right now. I want to see it work.] -> demand_demo
+    ~ pushed_porky = pushed_porky + 1
++ [Slow down. Tell me everything that's happened first.] -> get_full_story
+```
+
+The outline file must already be **wired and working**:
+
+- Every named knot reachable on ≥5% of runs.
+- Every choice changes a variable, mutates state, or leads to a different knot.
+- Branching factor 2 or 3 per choice point.
+- Every `=== END_* ===` reachable.
+- `-> start` placed before any knot definition.
+
+### Verification gate (hard)
+
+Run `verify-ink.ts` against `{slug}-outline.ink`. If it does not exit 0, fix the outline and re-run. **Do not advance to Phase B on a failed verify.** Once it exits clean, surface the distribution table to the author and ask for explicit sign-off on the structure ("Outline plays clean. Endings hit their targets. OK to start prose?"). No sign-off → no prose.
+
+### Phase B — prose assembly
+
+Emit `{slug}.ink` by copying `{slug}-outline.ink` verbatim and expanding each knot's body from one paragraph to full prose paraphrased from the source into IF rhythm — person/tense/register matching the inherited POV; voice matching the source; names matching the inherited cast.
+
+**Frozen skeleton.** Phase B may not change structure. No new knots. No renamed knots. No new choices, deleted choices, or rerouted diverts. No new VARs/LISTs/items. No moved or added mutations. Only the prose inside knot bodies grows.
+
+If prose drafting surfaces a real structural need (a missing branch the source actually contains, an item with no use), **stop Phase B**, return to the relevant gate, re-emit the outline, re-verify, re-confirm sign-off, then resume. The outline is the contract.
 
 ```ink
 === start ===
@@ -345,28 +385,32 @@ A warmish afternoon last spring. I was sitting in my study trying to figure out 
 + [Slow down. Tell me everything that's happened first.] -> get_full_story
 ```
 
-### Authoring rules for the body
+### Authoring rules (apply to both files)
 
 - Every named knot must be reachable on ≥5% of runs (verifier checks this).
 - Every choice must change a variable, mutate state, or lead to a different knot. None of those = fake choice. Refuse.
 - Branching factor 2 or 3 per choice point. Single-option "choices" → use `->` divert instead.
-- Choice density ~1 per 100–200 prose words.
-- Per-knot prose stays roughly within Gate 1's budget. Going long on the opening squeezes the back half.
-- `-> start` must appear before any knot definition. Single-file layout means this is automatic — but never strand it after the knots.
+- Choice density ~1 per 100–200 prose words (measured against the prose file's word count, not the outline's).
+- Per-knot prose in `{slug}.ink` stays roughly within Gate 1's budget. Going long on the opening squeezes the back half.
+- `-> start` must appear before any knot definition.
 
 ---
 
-## Verifying the file compiles and plays
+## Verifying the files compile and play
 
-Producing the file is not the last step. Run the bundled verifier — same rubric the full skill uses:
+Producing the files is not the last step. Run the bundled verifier — same rubric the full skill uses — **twice**: once against `{slug}-outline.ink` after Phase A (hard gate for Phase B), and once against `{slug}.ink` after Phase B.
 
 ```
+node --no-warnings=ExperimentalWarning \
+  .agents/skills/wondo-rework/scripts/verify-ink.ts \
+  stories/{slug}/{slug}-outline.ink
+
 node --no-warnings=ExperimentalWarning \
   .agents/skills/wondo-rework/scripts/verify-ink.ts \
   stories/{slug}/{slug}.ink
 ```
 
-Pass the primary `.ink` file. The script auto-installs `inkjs` to `~/.cache/wondo-gamebook/` on first run (~30 MB). Requires Node 22+ (24 recommended).
+Both files are monolithic — no `INCLUDE` directives — so the script's INCLUDE-resolution path is unused; each run analyzes a single file. The script auto-installs `inkjs` to `~/.cache/wondo-gamebook/` on first run (~30 MB). Requires Node 22+ (24 recommended).
 
 It runs four phases in order:
 
@@ -386,19 +430,19 @@ It runs four phases in order:
 
 Useful flags: `--runs <n>`, `--seed <n>`, `--strict-reach`, `--strict-craft`, `--no-distribution`, `--quiet`, `--json`. The `--strict-craft` flag escalates craft-rules warnings (anti-cliché, three-path, forced branch, visible consequence, subplot resolution, reading-level divergence) to a build failure (exit 3). Full reference: `.agents/skills/wondo-rework/references/verify-ink.md`.
 
-**If the script can't run** (no Node, no internet for the one-time install, restricted environment), tell the author: "The file is unverified — paste it into the Wondo authoring editor or a local Inky session and check the validator before publish." Producing an unverified file while claiming it's verified is the failure mode this section exists to prevent.
+**If the script can't run** (no Node, no internet for the one-time install, restricted environment), tell the author: "The files are unverified — paste them into the Wondo authoring editor or a local Inky session and check the validator before publish, and treat sign-off on the outline as the author's own responsibility." Producing an unverified file while claiming it's verified — or skipping the outline-to-prose gate because the verifier didn't run — is the failure mode this section exists to prevent.
 
 ---
 
 ## Phase 6 — Asset brief
 
-After `verify-ink.ts` exits 0, produce `stories/{slug}/brief.md` — the contract `wondo-pixellab-assets` consumes. Use the bundled template at `.agents/skills/wondo-rework/references/brief-template.md` (authoritative for section headers).
+After `verify-ink.ts` exits 0 on `{slug}.ink` (the prose file), produce `stories/{slug}/brief.md` — the contract `wondo-pixellab-assets` consumes. Use the bundled template at `.agents/skills/wondo-rework/references/brief-template.md` (authoritative for section headers).
 
-Walk the assembled `.ink` and populate: **header** (title, slug, source path, date); **cast** (parse the Gate 3 block, one row per character); **endings** (Gate 4 block as context, no illustrations); **scenes** (walk knot bodies; each knot with a clearly illustratable beat — location change, gesture, `# SCENE:` tag — becomes a row, cap ~10); **objects** (placeholder; pixellab "objects" are visual props, not Gate 5c items). Leave ideation prompt / cover prompt / style suffix / palette blank with comments — the author tunes before invoking pixellab.
+Walk `{slug}.ink` and populate: **header** (title, slug, source path, date); **cast** (parse the Gate 3 block, one row per character); **endings** (Gate 4 block as context, no illustrations); **scenes** (walk knot bodies; each knot with a clearly illustratable beat — location change, gesture, `# SCENE:` tag — becomes a row, cap ~10); **objects** (placeholder; pixellab "objects" are visual props, not Gate 5c items). Leave ideation prompt / cover prompt / style suffix / palette blank with comments — the author tunes before invoking pixellab.
 
-**Done message** (after verify exits 0 AND `brief.md` is written):
+**Done message** (after verify exits 0 on `{slug}.ink` AND `brief.md` is written):
 
-> Story compiled and walked clean. Brief drafted at `stories/{slug}/brief.md`. Run `wondo-pixellab-assets` if you want illustrations, or ship the `.ink` to Wondo as-is.
+> Story compiled and walked clean (outline + prose). Brief drafted at `stories/{slug}/brief.md`. Run `wondo-pixellab-assets` if you want illustrations, or ship the `.ink` files to Wondo as-is.
 
 ---
 
@@ -406,7 +450,8 @@ Walk the assembled `.ink` and populate: **header** (title, slug, source path, da
 
 ```
 stories/{slug}/
-├── {slug}.ink          # primary and only Ink file (single-chapter layout)
+├── {slug}-outline.ink  # Phase A outline (one paragraph per knot, wired and working)
+├── {slug}.ink          # Phase B prose (full prose, frozen skeleton)
 ├── {slug}.txt          # raw source text (optional; useful for verification)
 ├── brief.md            # Phase 6 asset brief
 └── assets/             # gitignored; pixellab generates illustrations here
@@ -427,14 +472,16 @@ Hold the line as an editor: skipping a gate, producing Ink before all six artifa
 
 Recorded overrides are honored; unjustified overrides aren't.
 
-Common anti-patterns to refuse: **Ink dumps** (run gates 0–5 against them as a diagnostic pass and refactor); **length sprawl** (30+ minute single-chapter — redirect to `wondo-interactive-fiction`); **silent display variables** (the reader can't see them on a single playthrough — cut or restate as a meter); **items without use** (pickup exists, no use); **cinematic endings** (one "real" ending and several "bad" ones — reframe at Gate 4); **POV drift** (mid-story shift breaks immersion); **the translation trap** (a 2020 English translation of an 1880 Russian novel is in copyright, not PD).
+Common anti-patterns to refuse: **Ink dumps** (run gates 0–5 against them as a diagnostic pass and refactor); **length sprawl** (15+ minute runthrough — redirect to `wondo-interactive-fiction`); **silent display variables** (the reader can't see them on a single playthrough — cut or restate as a meter); **items without use** (pickup exists, no use); **cinematic endings** (one "real" ending and several "bad" ones — reframe at Gate 4); **POV drift** (mid-story shift breaks immersion); **the translation trap** (a 2020 English translation of an 1880 Russian novel is in copyright, not PD); **skeleton drift in Phase B** (prose pass invents a new knot or rewires a divert — stop, return to the relevant gate, re-emit the outline).
 
 ## What you do not do
 
 - Produce Ink before all six gates are resolved.
 - Skip a gate without an explicit override reason recorded as a comment.
-- Present the Ink file as done before `verify-ink.ts` exits 0, or — when the script can't run — without explicitly telling the author the file is unverified.
-- Mix rework prose and `[PROSE: ...]` placeholders. This skill is rework-only; full prose lands at gate-output time.
-- Apply this skill to multi-chapter projects, original IF, or transformative adaptations. Redirect to `wondo-interactive-fiction`.
+- Emit `{slug}.ink` (the prose file) before `verify-ink.ts` exits 0 on `{slug}-outline.ink` and the author signs off.
+- Present either file as done before `verify-ink.ts` exits 0 against it, or — when the script can't run — without explicitly telling the author the files are unverified.
+- Mix rework prose and `[PROSE: ...]` placeholders. Outline knots carry one short paragraph; prose knots carry full prose. Placeholders are never the output.
+- Mutate structure during Phase B. The outline is the contract; structural changes go back to the relevant gate.
+- Apply this skill to longer runtimes (15+ min), original IF, or transformative adaptations. Redirect to `wondo-interactive-fiction`.
 
-A rework passing the gates and `verify-ink.ts` publishes well, simulates well, reads well. One that skips either ships with skew warnings or compiler errors and demands a rewrite.
+A rework passing the gates and `verify-ink.ts` on both files publishes well, simulates well, reads well. One that skips either ships with skew warnings or compiler errors and demands a rewrite.

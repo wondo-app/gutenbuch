@@ -1,17 +1,19 @@
 # `verify-ink.ts` reference
 
-Wondo gamebook verifier with multi-file support. Resolves `INCLUDE` directives transitively from a primary `.ink` file, compiles the inlined source with `inkjs.Compiler` (programmatic, in-process — no CLI binary), then runs N seeded random walks. Compares ending distribution against the `// Endings (locked at Gate N):` block (any digit; tolerates skill-version drift).
+Wondo gamebook verifier. Compiles a `.ink` file with `inkjs.Compiler` (programmatic, in-process — no CLI binary), then runs N seeded random walks. Compares ending distribution against the `// Endings (locked at Gate N):` block (any digit; tolerates skill-version drift).
 
 Source: `.agents/skills/wondo-interactive-fiction/scripts/verify-ink.ts`.
 inkjs cache: `~/.cache/wondo-gamebook/node_modules/inkjs` (auto-installed on first run; ~30 MB).
 
-## INCLUDE resolution
+## Two-file output
 
-Pass the **primary** file (e.g. `stories/{slug}/{slug}.ink`). On startup, the script reads the file, finds every `^[ \t]*INCLUDE[ \t]+<path>$` line, recursively reads each referenced file (paths resolve relative to the parent), and inlines content in place. The INCLUDE line itself is replaced with `// [resolved INCLUDE: <path>]` so inkjs's Compiler sees a single fully-inlined source rather than re-loading.
+The `wondo-interactive-fiction` and `wondo-rework` skills both emit two monolithic `.ink` files per story — `{slug}-outline.ink` (Phase A) and `{slug}.ink` (Phase B) — with no `INCLUDE` directives. Run the verifier **twice**, once per file: the outline run is the hard gate that authorizes Phase B, and the prose run is the final ship check.
 
-Reports the file count on stderr: `[verify-ink] resolved 6 files (primary + 5 INCLUDE)`. Cycles short-circuit (already-visited files return empty).
+## INCLUDE resolution (legacy, unused by these skills)
 
-Static checks, compile, smoke walk, and distribution all run on the resolved source. Pass a chapter file directly only if you intentionally want to verify it standalone — but its references to knots in sibling chapters will fail static checks.
+The script does support `INCLUDE` resolution for files that contain such directives: on startup, it reads the file, finds every `^[ \t]*INCLUDE[ \t]+<path>$` line, recursively reads each referenced file (paths resolve relative to the parent), and inlines content in place. The INCLUDE line itself is replaced with `// [resolved INCLUDE: <path>]` so inkjs's Compiler sees a single fully-inlined source rather than re-loading. Cycles short-circuit (already-visited files return empty).
+
+The current Wondo skills produce monolithic outputs, so this path runs but finds nothing — the stderr file-count line is suppressed when only one file is read. Keep the resolver in place for compatibility with hand-written or legacy multi-file stories.
 
 ## Run
 
@@ -58,7 +60,7 @@ Node 22+ required; Node 24 has direct `.ts` execution as a stable feature.
 3. **inkjs bootstrap** — install if `~/.cache/wondo-gamebook/node_modules/inkjs/dist/ink-full.js` missing. Loaded via `createRequire` from cache `package.json`, imported as `inkjs/full`.
 4. **Static checks** (regex on resolved source) — runs *before* compile. Errors gate (exit 1). Warnings print but don't gate. Sees knots from every INCLUDEd file.
 5. **Compile** via `new ink.Compiler(taggedSource).Compile()`. Source is rewritten in memory to inject `# __VERIFY_INK__:<knot>` tags into every knot and `# __VERIFY_INK__:<knot>.<stitch>` into every stitch — disk source untouched. Compiler operates on the inlined source so no fileHandler is required.
-6. **Smoke walk** — one walk with seed `deriveSeed(masterSeed, 0xb007)`. Failure → exit 1. A 1-step walk landing in `__terminal:unknown` typically means the primary file's `-> start` is misordered relative to the INCLUDE block.
+6. **Smoke walk** — one walk with seed `deriveSeed(masterSeed, 0xb007)`. Failure → exit 1. A 1-step walk landing in `__terminal:unknown` typically means `-> start` is positioned after the knot definitions (or, in legacy multi-file stories, after the `INCLUDE` block).
 7. **Distribution** — N walks via `new ink.Story(json)` per walk, mulberry32 PRNG for choice picks, `story.currentTags` filtered for the probe prefix to track per-walk knot reach and terminal classification.
 8. **Report** — human (default), `--quiet`, or `--json`.
 
