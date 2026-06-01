@@ -1,6 +1,8 @@
 # Craft rules — narrative tenets for Wondo Ink gamebooks
 
-Editorial principles imported from [adaumann/speckit-preset-game-narrative-writing](https://github.com/adaumann/speckit-preset-game-narrative-writing) and adapted to Wondo's gated authoring loop. Loaded by `wondo-interactive-fiction`, `wondo-rework`, and (inlined into systemPrompt) `wondo-quick-outline`. Verify-ink.ts also reads the active prose profile and the universal anti-cliché list directly from this file to drive its constitution-alignment phase.
+Editorial principles imported from [adaumann/speckit-preset-game-narrative-writing](https://github.com/adaumann/speckit-preset-game-narrative-writing) and adapted to Wondo's emotion-first authoring loop. `verify-ink.ts` reads the active prose profile and the universal anti-cliché list directly from this file to drive its constitution-alignment phase.
+
+> This copy belongs to the emotion-first `wondo-interactive-fiction` skill: the mechanic hook taxonomy below is the **eleven** Tier 1 hooks (no `knowledge` — folded into `clue`) and reader-visible state uses **`# OBSERVE` + `# TOOLBAR`**. The `wondo-rework` and `wondo-quick-outline` copies still carry the older 12-hook list and the `# DISPLAY`/`# ITEMS`/`# PLACES` directives; reconcile them in a later toolchain pass.
 
 These tenets are scoped to *prose and choice quality*. They sit alongside Wondo's structural rubric (knot reach, ending distribution, length budget, sequential release) — they do not replace it.
 
@@ -209,45 +211,57 @@ Verify-ink walks each subplot's start → develop → resolve path and warns if 
 
 ---
 
-## Mechanic hook taxonomy (Gate 5 tagging)
+## Mechanic hook taxonomy (Phase 2 → Phase 4)
 
-Each gameplay variable declared at Gate 5 carries a hook-type tag. The vocabulary is borrowed from spec-kit; tags are advisory at verify-time but become the constitution's record of *why* the variable exists.
+Each state variable carries a hook-type tag — chosen in Phase 2 (Emotion → Mechanic) when the mechanic map selects which hook reinforces a beat's warranted emotion, and declared as `VAR`/`LIST` in Phase 4 (Endings & State Realization). The vocabulary is the **eleven Tier 1 hooks**; tags are advisory at verify-time but become the constitution's record of *why* the variable exists and *which beat-emotion* it serves.
 
 | Tag | Meaning | Typical Ink shape |
 |---|---|---|
 | `flag` | Boolean state (something happened or didn't) | `VAR informed = false` |
 | `counter` | Integer incremented or decremented | `VAR resolve = 0` |
 | `visited` | Tracks first-visit-vs-revisit to a knot | `VAR seen_attic = false` |
-| `inventory` | Item possession (also tracked at Gate 7) | `VAR has_letter = false` |
+| `inventory` | Item possession (also realized at Phase 4 items) | `VAR has_letter = false` |
 | `timer` | Countdown or turn-based pressure | `VAR turns_left = 5` |
 | `trust` | Per-NPC relationship score | `VAR trust_lin = 0` |
 | `currency` | Spendable resource | `VAR coins = 3` |
 | `npc_state` | Categorical NPC state (e.g. mood) | `VAR lin_mood = "guarded"` |
 | `ending_condition` | Combined state that selects an ending | `VAR victory_path = false` |
-| `knowledge` | Information the player has learned | `VAR knows_motive = false` |
-| `clue` | A specific evidence token | `VAR found_polaroid = false` |
+| `clue` | A discovered fact or evidence token the protagonist carries | `VAR found_polaroid = false` |
 | `choice_memory` | Records a past choice for later callback | `VAR lied_to_lin = false` |
 
-Display variables (Gate 6) are not tagged with this taxonomy — they have their own visibility + nudge contract.
+**There is no `knowledge` hook.** Information the player has learned is modeled as `clue` — a `clue` is any discovered fact the protagonist carries, whether evidence in a mystery or a truth in a drama. (Quick Outline v2.1.0 dropped the old 12th `knowledge` hook as redundant; one term avoids the soup.)
 
-### Wondo display directives (reader-facing)
+These eleven are **Layer 1** of a four-layer mechanics surface. The full surface — flow/choice mechanics (Layer 2), reactive text (Layer 3), and Atrament runtime/presentation (Layer 4: meters, pacing, media), plus the Wondo stdlib and randomness discipline — is documented in **`references/ink-atrament-mechanics.md`**, and the emotion-keyed lookup that stacks the layers per feeling is **`references/emotion-mechanic-map.md`**. Phase 2 reads those; this taxonomy is just the Layer 1 vocabulary that becomes variables.
 
-Wondo's runtime surfaces a declaration to the reader when the line carries a trailing display directive. These are orthogonal to the hook tag — any hook can be visible or hidden:
+Display variables (the visible subset realized in Phase 4) are not separately tagged — they are ordinary hooks made *visible* via the directive pair below.
 
-- `# DISPLAY` — generic. Works with any hook (`counter`, `trust`, `currency`, `timer`, `npc_state`, etc.). Renders the value in the reader's status area.
-- `# PLACES` — Wondo shorthand for a `visited` LIST. Renders the explored-places panel.
-- `# ITEMS` — Wondo shorthand for an `inventory` VAR. Renders the items-collected panel.
+### Reader-visible state — `# OBSERVE` + `# TOOLBAR`
 
-A declaration without a directive stays hidden — the runtime tracks the state but does not render it. Example:
+Any hook can be visible or hidden; visibility is an emotional dial (show state to make a feeling *inexorable* or to implicate the reader; hide it to produce *unease*). Wondo surfaces state through Atrament's two load-bearing tags:
 
+- **`# OBSERVE: var`** — registers the variable as reactive UI state (prerequisite for rendering it live).
+- **`# TOOLBAR: fn`** — an author-defined persistent surface; the function emits a status line, a `[progress]` bar, or a `[button]` that opens an overlay for inventory / places / stats.
+
+A declaration with no `# OBSERVE` stays hidden — the runtime tracks the state but does not render it. Example:
+
+```ink
+# OBSERVE: resolve
+# OBSERVE: locations
+# TOOLBAR: hud
+
+VAR has_letter = false  // inventory      (shown via the toolbar overlay button)
+VAR resolve    = 0      // counter         — visible meter
+VAR lied_to_lin = false // choice_memory   — hidden
+LIST locations = library, attic, garden  // visited — places overlay
+
+=== function hud() ===
+[progress value={resolve} min=0 max=10 style=accent]Resolve[/progress]
+[button=inventory]Inventory[/button]
 ```
-VAR has_letter = false  // inventory  # ITEMS
-VAR resolve    = 0      // counter    # DISPLAY
-VAR lied_to_lin = false // choice_memory
-LIST locations = library, attic, garden  // visited  # PLACES
-```
 
-The Gate 6 display-variable contract still applies to anything the author chooses to surface: the value must be reader-perceptible and meaningfully nudge choices. The directives just standardize *how* it's surfaced.
+> **Deprecation note.** The old fixed directives **`# DISPLAY`, `# PLACES`, `# ITEMS` are deprecated.** They are replaced by `# OBSERVE` + a `# TOOLBAR` render — the author decides what the toolbar shows, so there are no longer separate fixed "items" vs "places" panels. `verify-ink.ts` emits a non-gating warning when it sees the old directives (see `references/verify-ink.md`). Migrate `# DISPLAY` → `# OBSERVE` + a status line / `[progress]` bar; `# ITEMS`/`# PLACES` → `# OBSERVE` + a toolbar overlay button.
+
+The display contract still applies to anything surfaced: the value must be reader-perceptible and meaningfully nudge choices.
 
 ---
 

@@ -5,7 +5,8 @@
 // Compiler, then re-instantiates Story from compiled JSON for each of N
 // walks (default 400) — the same probe Wondo's Insights simulator runs at
 // publish time. Reports an ending-distribution table compared against the
-// `// Endings (locked at Gate 3):` block in the source.
+// `// Endings (locked at Phase N):` block in the source (also accepts the
+// legacy `Gate N` label).
 //
 // Phases run in order; the runner short-circuits on the first gating
 // failure so authors don't see static errors buried under 400 walk failures.
@@ -341,7 +342,11 @@ function runStaticChecks(source: string): StaticResult {
   const knotMatches = [...source.matchAll(/^===\s*(\w+)\s*===/gm)];
   const stitchMatches = [...source.matchAll(/^=\s+(\w+)\s*$/gm)];
   const choiceMatches = [...source.matchAll(/^\s*[*+]\s/gm)];
-  const divertMatches = [...source.matchAll(/->\s*([\w.]+)/g)];
+  // Strip line comments before scanning for diverts so a `->` inside a `//`
+  // comment (e.g. a "Want -> need" premise note, or a prose-beat description)
+  // isn't misread as a dangling divert.
+  const sourceNoComments = source.replace(/\/\/[^\n]*/g, "");
+  const divertMatches = [...sourceNoComments.matchAll(/->\s*([\w.]+)/g)];
 
   const knots = new Set(knotMatches.map((m) => m[1]));
   const stitches = new Set(stitchMatches.map((m) => m[1]));
@@ -380,11 +385,39 @@ function runStaticChecks(source: string): StaticResult {
   }
 
   // Endings-block parseability check (warn-only on absence; error on malformed).
-  // Tolerates any gate number — early skill versions placed endings at Gate 3,
-  // later versions at Gate 4. The block content is what matters.
-  const endingsHeader = /\/\/\s*Endings\s*\(locked\s*at\s*Gate\s*\d+\)/i;
+  // Tolerates any number and either label — early skill versions placed endings
+  // at "Gate 3"/"Gate 4"; the emotion-first reframe locks them at "Phase 4".
+  // The block content is what matters.
+  const endingsHeader = /\/\/\s*Endings\s*\(locked\s*at\s*(?:Gate|Phase)\s*\d+\)/i;
   if (!endingsHeader.test(source)) {
-    diagnostics.push({ severity: "warn", message: `No "// Endings (locked at Gate N):" comment block found — distribution will be informational only` });
+    diagnostics.push({ severity: "warn", message: `No "// Endings (locked at Phase N):" comment block found — distribution will be informational only` });
+  }
+
+  // Deprecated display directives → warn. The fixed `# DISPLAY`/`# ITEMS`/`# PLACES`
+  // panels are replaced by `# OBSERVE: var` + a `# TOOLBAR: fn` render. Non-gating.
+  {
+    const srcLines = source.split("\n");
+    for (let i = 0; i < srcLines.length; i++) {
+      const dm = srcLines[i].match(/#\s*(DISPLAY|ITEMS|PLACES)\b/);
+      if (dm) {
+        diagnostics.push({
+          severity: "warn",
+          message: `Deprecated display directive '# ${dm[1]}' — migrate to '# OBSERVE: var' + a '# TOOLBAR' render`,
+          line: i + 1,
+        });
+      }
+    }
+  }
+
+  // `# OBSERVE: var` awareness — warn when the observed name isn't a declared
+  // VAR/LIST (typo or stale rename). Non-gating; helps the OBSERVE/TOOLBAR path.
+  {
+    const declared = new Set([...source.matchAll(/^[ \t]*(?:VAR|LIST)[ \t]+(\w+)/gm)].map((m) => m[1]));
+    for (const m of source.matchAll(/#\s*OBSERVE:\s*(\w+)/g)) {
+      if (!declared.has(m[1])) {
+        diagnostics.push({ severity: "warn", message: `'# OBSERVE: ${m[1]}' references a name not declared as VAR/LIST` });
+      }
+    }
   }
 
   const hasError = diagnostics.some((d) => d.severity === "error");
@@ -600,9 +633,9 @@ function runDistribution(
 // =====================================================================
 
 function parseGate3(source: string): Map<string, number> | null {
-  // Tolerate any gate number — early skill versions placed endings at Gate 3,
-  // later versions at Gate 4. The block content is what matters.
-  const headerIdx = source.search(/\/\/\s*Endings\s*\(locked\s*at\s*Gate\s*\d+\)/i);
+  // Tolerate any number and either label ("Gate N" legacy, "Phase 4" current).
+  // The block content is what matters.
+  const headerIdx = source.search(/\/\/\s*Endings\s*\(locked\s*at\s*(?:Gate|Phase)\s*\d+\)/i);
   if (headerIdx < 0) return null;
 
   const tail = source.slice(headerIdx).split("\n");
