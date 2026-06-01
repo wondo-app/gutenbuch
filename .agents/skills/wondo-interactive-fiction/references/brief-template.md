@@ -38,7 +38,7 @@ Generated: <YYYY-MM-DD>
 
 ## Items (Phase 3)
 
-Renamed from "Objects" to match the Wondo Ink VAR vocabulary (Gate 7).
+Renamed from "Objects" to match the Wondo Ink VAR vocabulary (the authoring skill's Phase 4 items).
 
 | # | Item | Endpoint | Size | Appears in scenes | Prompt |
 |---|---|---|---|---|---|

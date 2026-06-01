@@ -9,7 +9,7 @@
   "skills": [
     {
       "id": "wondo-interactive-fiction",
-      "name": "Wondo Gamebook: Gated Authoring Skill",
+      "name": "Wondo Interactive Fiction: Emotion-First Authoring",
       "source": "./.agents/skills/wondo-interactive-fiction"
     },
     {

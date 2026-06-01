@@ -1,9 +1,24 @@
 # `verify-ink.ts` reference
 
-Wondo gamebook verifier. Compiles a `.ink` file with `inkjs.Compiler` (programmatic, in-process — no CLI binary), then runs N seeded random walks. Compares ending distribution against the `// Endings (locked at Gate N):` block (any digit; tolerates skill-version drift).
+Wondo gamebook verifier. Compiles a `.ink` file with `inkjs.Compiler` (programmatic, in-process — no CLI binary), then runs N seeded random walks. Compares ending distribution against the `// Endings (locked at Phase N):` block (the regex also accepts the legacy `Gate N` label, any digit; tolerates skill-version drift).
+
+The static phase also emits two non-gating warnings tied to the emotion-first reframe: a **deprecated display directive** warning when it sees `# DISPLAY`/`# ITEMS`/`# PLACES` (migrate to `# OBSERVE` + `# TOOLBAR`), and an **`# OBSERVE` awareness** warning when `# OBSERVE: var` names something not declared as `VAR`/`LIST`.
 
 Source: `.agents/skills/wondo-interactive-fiction/scripts/verify-ink.ts`.
 inkjs cache: `~/.cache/wondo-gamebook/node_modules/inkjs` (auto-installed on first run; ~30 MB).
+
+## Parity with Wondo's publish-time simulator
+
+The distribution phase (phase 4, `runDistribution()`) is the **local twin of Wondo's publish-time ending-distribution simulator** — Wondo's in-browser Web Worker `dist-walk.worker.ts`. `verify-ink.ts` is the single Node implementation of that simulator (no duplicate worker is vendored into this skill — the two just have to stay in sync). They run the *same* simulation:
+
+- **Same probe tags** — both inject `# __VERIFY_INK__:<knot>` at every knot/stitch header (`injectProbeTags`), then read `currentTags` after each `Continue()` to classify the terminal knot. `state.currentPathString` is unreliable at story end, so the tag probe is the only faithful knot tracker — and both use it identically.
+- **Same PRNG** — mulberry32, seeded `a = seed >>> 0`, advanced with `0x6d2b79f5`.
+- **Same per-run seed** — `deriveSeed(master, i) = (Math.imul(master, 0x9e3779b1) + i) | 0`.
+- **Same walk loop** — drain `Continue()`, then `ChooseChoiceIndex(floor(rng() * choices.length))`, 5000-step cap, terminal classified by `classifyTerminal` (`END_*` → that ending; otherwise `__terminal:<knot>` / `__max-steps` / `__error`).
+
+Because the algorithm is identical, **a clean local run predicts a clean publish**, and passing the *same* master seed (`--seed`) to `verify-ink.ts` reproduces a specific Wondo walk set exactly (deterministic parity). `verify-ink.ts` adds, on top of the raw counts, the publish rubric Wondo applies on the other side: the 1–60% ending band (`HARD_LOWER_PCT`/`HARD_UPPER_PCT`), the 5% knot-reach floor, and drift tolerance — the worker returns raw `endingCounts`/`knotReach`; the verifier turns them into pass/fail verdicts.
+
+**One intentional divergence.** `verify-ink.ts` *pre-seeds* its `knotReach` map with every knot found in the source, so a knot reached on **0** runs still appears (at 0.0%) and trips the buried-knot floor. Wondo's worker only counts knots it actually reaches. The pre-seeding makes the local check *stricter* (it catches a totally unreachable knot the raw worker would silently omit) — never weaker. Keep the two in sync if Wondo's worker changes; the constants above (`0x9e3779b1`, `__VERIFY_INK__:`) are the contract.
 
 ## Two-file output
 
@@ -90,7 +105,7 @@ Future improvements likely land in these spots:
 - **More terminal classifications** — `classifyTerminal()` currently emits `END_*`, `__max-steps`, `__error`, `__terminal:<knot>`. Add new bucket names for new pathological end states; the reporter sorts them after declared endings automatically.
 - **Targeted-strategy walks** (analogue of `validate2.js`'s cautious / sells-out / press-first paths) — likely a separate script `verify-paths.ts` next to this one rather than a flag here. Out of scope for the gating verifier.
 - **Ink runtime callbacks** — `story.onMakeChoice`, `story.onChoosePathString`, `story.onDidContinue` are usable for richer trace data if a future check needs per-choice telemetry. Probe in `.context/verify-ink-fixtures/probe*.js` already exercises these.
-- **Endings-block parser** — `parseGate3()` (legacy name; the regex matches any digit, e.g. `Gate 3` or `Gate 4`). Accepts `—`, `-`, `–` between ending name and `target N%`. Add new dash variants or whitespace tolerances there if author conventions drift.
+- **Endings-block parser** — `parseGate3()` (legacy name; the regex matches `(?:Gate|Phase)` and any digit, e.g. `Gate 4` or `Phase 4`). Accepts `—`, `-`, `–` between ending name and `target N%`. Add new dash variants or whitespace tolerances there if author conventions drift.
 - **INCLUDE resolver** — `resolveIncludes()` follows `^[ \t]*INCLUDE[ \t]+<path>$` directives, resolves paths relative to the file's directory, and inlines content with a `// [resolved INCLUDE: <path>]` marker. Visited-set short-circuits cycles. Extend here for recursive INCLUDE search paths or other resolution strategies.
 - **Bootstrap path** — `ensureInkjs()` is the single point for changing the cache layout. Keep the dir name `wondo-gamebook` — renaming costs every existing user a fresh 30 MB install.
 
