@@ -65,8 +65,16 @@ For each beat: trajectory → mechanic *shape*, emotion → *which hook* fills i
 |------|----------------------|---------------|--------------------|-----------|
 | {beat} | {emotion} / {trajectory} | **{Layer-1 hook or recipe}** | {L2–L4 cues, or — for quiet beats} | {why this reinforces the warranted emotion; if you can't write it, drop it} |
 
+**Core-Loop Declaration(s)** (Step 2.5 — the rail; one row per loop). Each load-bearing hook must be the engine of a declared loop, or it's inert decoration on a branch-tree. A healthy story stacks at least one inner and one outer loop. Build each on the scaffold in `references/ink-atrament-mechanics.md § Layer 2.5`.
+
+| Loop | Reader action | Hook moved | Feedback (world answers) | Emotional needle | Polarity | Exit condition | Wavelength |
+|---|---|---|---|---|---|---|---|
+| {name} | {what the reader does repeatedly} | {Tier-1 hook} | {how the changed hook visibly re-renders} | {feeling each pass} | reinforcing / balancing | {threshold or event that ends it} | inner / outer |
+
+**Branching shape** (chosen at assembly; `references/branching-shapes.md`): **{Branch-and-Bottleneck (default) | Spoke-and-Hub | Loop-and-Grow | Gauntlet | Quest}** — {one line on how it connects the loops above; bottlenecks / hub named}.
+
 **Tier-1 vocabulary** (3–5 hooks; the Layer-1 declarations realized as `VAR`/`LIST` in Phase 4)
-- `{var}` — {hook} — {which beats/emotions it carries}
+- `{var}` — {hook} — {which beats/emotions it carries} — {which declared loop it drives}
 
 **Presentation, pacing & computation cues** (Layers 1.5–4 — prose/structure guidance, not variables)
 - {per beat or global: once-only choices, `# OBSERVE` + `# TOOLBAR` meters / `[progress]` bars, pacing (`# continue_maximally: false`, `[>>>N]`, `# AUTO_CHOICE`), `# AUDIOLOOP`/`# BACKGROUND`, stdlib (`INCLUDE wondo/…`: `chance`, `raise`/`lower`, pronouns), any `RANDOM`/`chance()` skill check — each tagged with the beat it serves and a one-line rationale.}
@@ -80,11 +88,11 @@ For each beat: trajectory → mechanic *shape*, emotion → *which hook* fills i
 - Content warnings: {list}
 
 ## Cast voice signatures (Phase 3)
-| Character | Vocab register | Stress fragmentation | Deflection strategy | Speech tic |
-|---|---|---|---|---|
-| {protagonist} | {register} | {how speech fragments under stress} | {how they avoid the difficult topic} | {one phrase, optional} |
-| {npc 1} | … | … | … | … |
-| {npc 2} | … | … | … | … |
+| Character | Vocab register | Stress fragmentation | Deflection strategy | Speech tic | Concrete particular |
+|---|---|---|---|---|---|
+| {protagonist} | {register} | {how speech fragments under stress} | {how they avoid the difficult topic} | {one phrase, optional} | {≥1 specific, non-functional detail — a chipped tooth, folds receipts in thirds} |
+| {npc 1} | … | … | … | … | … |
+| {npc 2} | … | … | … | … | … |
 
 ## Endings (Phase 4)
 Realizes the Phase 1 ending-fan as named conclusions with target distributions. Each carries the warranted emotion it should leave the reader with.
