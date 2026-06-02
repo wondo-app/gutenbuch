@@ -451,8 +451,11 @@ function runStaticChecks(source: string): StaticResult {
     for (const name of declaredVars) {
       const e = esc(name);
       const mutated = new RegExp(`~\\s*${e}\\b`).test(source);
+      // `[^}]` (not `[^}\n]`) so a read inside a multi-line block-form
+      // conditional/switch — `{\n  - var >= N:\n }` — is still found; the span
+      // is still bounded by the next `}`, so it stays within one brace group.
       const read =
-        new RegExp(`\\{[^}\\n]*\\b${e}\\b`).test(source) ||
+        new RegExp(`\\{[^}]*\\b${e}\\b`).test(source) ||
         new RegExp(`#\\s*OBSERVE:\\s*${e}\\b`).test(source) ||
         new RegExp(`value\\s*=\\s*\\{?\\s*${e}\\b`).test(source);
       if (mutated && !read) {
@@ -543,9 +546,12 @@ function runStaticChecks(source: string): StaticResult {
       const choiceExits = [...r.body.matchAll(/^[ \t]*[*+][^\n]*->\s*([\w.]+)/gm)]
         .map((m) => m[1].split(".")[0])
         .some((t) => !loopTargets.has(t) && !RESERVED_DIVERTS.has(t));
+      // `[^}]` (not `[^}\n]`) so a block-form threshold guard
+      // `{\n  - count >= N: -> exit\n }` counts as a guard and the open-loop
+      // error doesn't false-fire. Span stays bounded by the next `}`.
       const conditionalGuard =
-        /\{[^}\n]*->/.test(r.body) ||
-        /\{[^}\n]*(>=|<=|==|!=|>|<)[^}\n]*\}/.test(r.body);
+        /\{[^}]*->/.test(r.body) ||
+        /\{[^}]*(>=|<=|==|!=|>|<)[^}]*\}/.test(r.body);
       if (!choiceExits && !conditionalGuard) {
         diagnostics.push({ severity: "error", message: `Open loop: knot '${r.name}' diverts back on itself with no threshold exit and no choice leading out. Add a {var >= N: -> exit} guard or an exit choice (SKILL.md § Layer 2.5 scaffold).` });
       }
