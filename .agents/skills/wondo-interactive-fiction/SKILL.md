@@ -1,6 +1,6 @@
 ---
 name: wondo-interactive-fiction
-description: Walk a Wondo author from a story idea to a verified, publishable Ink gamebook — emotion first. Seven gated phases design the dramatic arc and validate each beat's warranted emotion, map those emotions to the Ink/Atrament mechanics that reinforce them, then realize, assemble, and verify the structure as playable Ink. Use whenever the user wants to write, draft, design, structure, or compile a Wondo gamebook; design the emotional arc or a beat sheet for a Wondo story; decide which game mechanics serve which feelings; optimize for Wondo's Story Card and Insights analytics; convert their own fiction to Ink for Wondo; or adapt a public-domain work into Wondo Ink. Trigger on phrases like "Wondo story," "gamebook in Ink," "interactive fiction for Wondo," "design the arc for my Wondo story," "build a beat sheet," "what mechanics fit this emotional beat," "map emotions to Ink hooks," "convert my novel to Ink for Wondo," "adapt a public-domain work for Wondo," or any pairing of Ink authoring with Wondo's editorial expectations. Even if the user just says "help me write an interactive story" while working in a Wondo context, prefer this skill — it is constructive, emotion-first, and Wondo-specific.
+description: Walk a Wondo author from a story idea to a verified, publishable Ink gamebook — emotion first, loop-driven. Seven gated phases design the dramatic arc and validate each beat's warranted emotion, map those emotions to the Ink/Atrament mechanics that reinforce them, declare the hook-driven interaction loops the reader actually runs, then realize, assemble, and verify the structure as playable Ink. Use whenever the user wants to write, draft, design, structure, or compile a Wondo gamebook; design the emotional arc or a beat sheet for a Wondo story; decide which game mechanics serve which feelings; build a core interaction loop so hooks aren't inert decoration on a branch-tree; optimize for Wondo's Story Card and Insights analytics; convert their own fiction to Ink for Wondo; or adapt a public-domain work into Wondo Ink. Trigger on phrases like "Wondo story," "gamebook in Ink," "interactive fiction for Wondo," "design the arc for my Wondo story," "build a beat sheet," "what mechanics fit this emotional beat," "map emotions to Ink hooks," "make my story more interactive," "my choices feel fake," "design a game loop," "convert my novel to Ink for Wondo," "adapt a public-domain work for Wondo," or any pairing of Ink authoring with Wondo's editorial expectations. Even if the user just says "help me write an interactive story" while working in a Wondo context, prefer this skill — it is constructive, emotion-first, loop-driven, and Wondo-specific.
 license: MIT
 metadata:
   type: constructive
@@ -19,9 +19,11 @@ Throughout the skill, placeholders use curly braces — never angle brackets.
 
 ## Core Principle
 
-**Emotion is the spec; structure and mechanics are downstream of it.** Most interactive-fiction failures are not structural — they are emotional. A choice that changes a variable nothing downstream reads is a *fake choice* (a structural problem the simulator catches). A beat that occupies a perfect structural slot but makes the reader feel nothing it was supposed to is a *hollow beat* (an emotional problem) — and the analytics will never flag it. This skill catches it at design time by refusing to advance a beat that can't name the emotion it produces and the change it leaves behind.
+**Emotion is the spec; the interaction loop is how the reader feels it; structure and mechanics are downstream of both.** Most interactive-fiction failures are not structural — they are emotional. A choice that changes a variable nothing downstream reads is a *fake choice* (a structural problem the simulator catches). A beat that occupies a perfect structural slot but makes the reader feel nothing it was supposed to is a *hollow beat* (an emotional problem) — and the analytics will never flag it. This skill catches it at design time by refusing to advance a beat that can't name the emotion it produces and the change it leaves behind.
 
-**Wondo's Story Card and Insights analytics are the structural co-rubric.** A healthy Wondo gamebook also earns clean numbers, and the back half of the skill keeps them:
+**The interaction loop is the unit, not the branch.** A branch is a tree traversed once; its only output is which ending you reach. A hook does emotional work only inside a *loop* — the reader acts, a hook mutates, the world re-renders to reflect the changed hook, the reader feels the change, and acts again. Without loops, hooks have nothing to do; without hooks, loops have nothing to remember. The most common real-world failure of this skill's output is the **branch-tree**: choices fan out to endings and the eleven hooks are declared but inert. The fix is a *required, verified* core loop upstream of branching (the Core-Loop Declaration, Phase 2 Step 2.5). The canonical loop scaffold is in `references/ink-atrament-mechanics.md § Layer 2.5`.
+
+**Wondo's Story Card and Insights analytics are a *downstream check*, not the design driver.** Ending distribution describes the *branching that connects the loops* — it is a consequence of a healthy loop-and-shape design, not the thing the design is accountable to. A story can hit every band and still be a hollow branch-tree. So the analytics rubric is verified in the back half, but it does not drive the front:
 
 - 5 or so endings, each reachable on 5–60% of simulated runs
 - No named knot reachable on fewer than 5% of runs
@@ -31,12 +33,15 @@ Throughout the skill, placeholders use curly braces — never angle brackets.
 
 **Wondo is a session-bounded reading platform.** Stories are read on phones, in single or repeated sessions, total runthrough bounded (10–30 minutes). This is a *compact* arc — the shape of a strong short story or single-session drama, not a five-act epic. The length budget is locked early — Phase 0 — because every later cap depends on it.
 
-Two ideas drive the whole skill:
+Three ideas drive the whole skill:
 
 1. **A beat earns its place by the emotion it warrants.** Berger's test for a meaningful choice — it must change an outcome, move the plot, *or* reveal non-obvious character/world — has an emotional twin: a beat must shift the reader's feeling, deepen their investment, *or* change what they understand. A beat doing none of these is cut or merged.
 2. **Mechanics reinforce emotion; they don't substitute for it.** A `timer` does not *create* urgency — the narrative situation creates urgency, and the timer makes the reader *feel* the urgency the situation already warrants. Phase 2 exists to stop authors reaching for a mechanic because it's available, and instead reach for the one the emotion is asking for.
+3. **A hook earns its place by the loop it drives.** A declared hook that isn't the engine of a repeated reader action is inert — decoration on a tree. Phase 2's Core-Loop Declaration forces each load-bearing hook to name the loop it powers (action / mutation / feedback / polarity / exit), and the verifier catches hooks that never close a loop.
 
-If the phases are honored, both the feeling and the analytics are downstream of the design.
+**Dynamic range, not maximum buzz.** Engagement is a *curve*, not a maximum (Yerkes-Dodson): a beat stacked with a meter, music, and a timed choice every time pushes the reader into overwhelm, not depth. Lead with one mechanic per beat; quiet beats stay quiet; the rise-and-release rhythm comes from *loops of different wavelengths* stacking (a fast inner loop inside a slow outer one), not from buzz on every beat. See `references/emotion-mechanic-map.md § Part 0`.
+
+If the phases are honored, the feeling drives the loops, the loops drive the interaction, and the analytics fall out downstream.
 
 ## Outline-first principle
 
@@ -57,7 +62,7 @@ Order is fixed. Each phase produces an artifact the next phase reads. The design
 |---|---|---|---|
 | 0 | **Provenance & Length Budget** | Original IF / self-conversion / PD adaptation, and how long? | `// Provenance`, `// Length budget` headers |
 | 1 | **Narrative Design** | What is the dramatic arc, and does each beat carry a warranted emotion? | Beat sheet (logline · engine · theme · want/need · per-beat emotion·trajectory·change) |
-| 2 | **Emotion → Mechanic** | Which Ink/Atrament mechanic reinforces each beat's emotion? | Mechanic map → Tier-1 hook vocabulary + presentation cues |
+| 2 | **Emotion → Mechanic** | Which mechanic reinforces each emotion, and what hook-driven loop is the reader *in*? | Mechanic map → Tier-1 hook vocabulary + presentation cues + **Core-Loop Declaration(s)** |
 | 3 | **Voice & Cast** | POV, prose profile, and who's in this story, how often? | `// POV`, `// Cast` + voice signatures |
 | 4 | **Endings & State Realization** | What are the conclusions, and what state realizes the mechanic map? | `=== END_* ===` stubs; `VAR`/`LIST` declarations |
 | 5 | **Assembly** | Does it compile, walk, and hit the analytics bands? | `{slug}-outline.ink` → verify → sign-off → `{slug}.ink` → verify |
@@ -253,11 +258,13 @@ Read **both** `references/ink-atrament-mechanics.md` (the full surface, four lay
 
 Walk the beat sheet top to bottom. For each beat run the two-axis lookup: **trajectory → shape** (rising→accumulator, falling→depleting resource, spiking→one-shot, sustained→reactive coloring, inverting→re-perception, releasing→gated payoff) then **emotion → hook + stack** (within the shape, the emotion selects the Tier 1 hook and the reinforcing Layers 2–4). *Dread rising* and *complicity rising* are both accumulators, but dread is a hidden `counter` surfaced as a climbing `[progress]` bar, while complicity is a reader-controlled signed `counter` paired with once-only choices — read both axes.
 
-When the emotion is a high-value composite — **complicity**, **attachment→grief**, **reckoning**, **trust/betrayal**, **urgency→panic** — reach for the named recipe in the map (Part C). Record which **Tier 1 hook(s)** it compiles to. For each beat capture the Layer 1 hook, the recipe (if any), the reinforcing Layers 2–4 with Atrament syntax, and a one-line **reinforcement rationale**. If you can't write the rationale, it's decoration — drop it. Quiet beats often want only prose.
+When the emotion is a high-value composite — **complicity**, **attachment→grief**, **reckoning**, **trust/betrayal**, **urgency→panic** — reach for the named recipe in the map (Part C). Each recipe is a **loop**, not a static variable — record which **Tier 1 hook(s)** it compiles to. For each beat capture the Layer 1 hook, the recipe (if any), the reinforcing Layers 2–4 with Atrament syntax, and a one-line **reinforcement rationale**. If you can't write the rationale, it's decoration — drop it. Quiet beats often want only prose.
 
-### Step 2.2 — Set the layer budget (avoid the over-stack)
+**Teach the loop before it's load-bearing.** A load-bearing hook must have been *felt moving, harmlessly, earlier* — or it lands at the crisis as a confusing UI element, not a gut-punch. Check: **no hook may first appear at the beat where it's decisive.** Place each load-bearing hook's first appearance as a Forced-Obvious teach beat (low-stakes, can't-fail) well before its payoff — this *is* the loop's first pass (`references/emotion-mechanic-map.md § Teach the loop before it's load-bearing`).
 
-The most common Phase 2 failure is *buzzing* — every beat stacked with a meter, music, and a timed choice until the story reads like a slot machine. Apply the budget: **lead with one mechanic per beat**; **add a second layer only at emotional peaks** (the crisis, the climax, the inciting spike, a key inversion); **leave quiet beats quiet**. Dynamic range is the goal — mechanics hit harder when they're not constant.
+### Step 2.2 — Set the dynamic range (avoid the over-stack)
+
+The most common Phase 2 failure is *buzzing* — every beat stacked with a meter, music, and a timed choice until the story reads like a slot machine. **Dynamic range** is the principle (not just a Wondo-simulator nicety): engagement is a curve, and over-stacking pushes the reader down the right side of the arousal curve into overwhelm rather than depth. Apply the budget: **lead with one mechanic per beat**; **add a second layer only at emotional peaks** (the crisis, the climax, the inciting spike, a key inversion); **leave quiet beats quiet** (they're where a mechanic solidifies). The *structural* half of dynamic range is **stacked loop wavelengths** — a fast inner loop riding inside a slow outer one creates the rise-and-release rhythm, the interference pattern of loops at different speeds (declared in Step 2.5; grounded in `references/emotion-mechanic-map.md § Part 0`).
 
 ### Step 2.3 — Decide visibility and pacing (the Layer 4 dials)
 
@@ -270,11 +277,32 @@ For the mechanics that survive, set the cross-cutting dials:
 
 Split the per-beat stacks into the two outputs, then run the refusals.
 
-**Collapse Layer 1 to a small vocabulary.** One hook can serve many beats — one signed opposition-axis `counter` can carry tension, complicity, *and* the ending fan. `inkVars` freeze at publish and the simulator rewards small vocabularies: **3–5 distinct Tier 1 hooks** for a typical arc is healthy; 9 is over-mechanized.
+**Collapse Layer 1 to a small vocabulary.** One hook can serve many beats — one signed opposition-axis `counter` can carry tension, complicity, *and* the ending fan. `inkVars` freeze at publish and the simulator rewards small vocabularies: **3–5 distinct Tier 1 hooks** for a typical arc is healthy; 9 is over-mechanized. The ceiling isn't only a simulator nicety — it's a **mental-model limit**: a reader can hold only a few pieces of state in their head, and engagement collapses when there's too much to model. Three to five hooks is what a reader can actually track.
 
-**Run the refusals** (map Part E): delete-test every hook (if removing it changes no reader-visible prose and no reachable knot, cut it); any mechanic not traceable to a beat's warranted emotion is cut; if every beat is buzzing, strip back to peaks; no plot-critical information lives *only* in sound/image/video (prose carries, Layer 4 deepens); prefer gating *prose within reached knots* (Layer 3) over gating *whole knots* behind deep state (the 5%-reach trap).
+**Run the refusals** (map Part E): delete-test every hook (if removing it changes no reader-visible prose and no reachable knot, cut it); **dead-loop-test every hook** (a hook mutated but never read back on a later pass — or read but never mutated — is *inert*; put it in a loop or cut it); any mechanic not traceable to a beat's warranted emotion is cut; if every beat is buzzing, strip back to peaks; no plot-critical information lives *only* in sound/image/video (prose carries, Layer 4 deepens); prefer gating *prose within reached knots* (Layer 3) over gating *whole knots* behind deep state (the 5%-reach trap).
 
-**Refuse to advance** if any surviving Tier 1 hook fails the delete-test, if the Tier 1 vocabulary exceeds ~5 without a recorded override, if any mechanic can't name the beat-emotion it reinforces, or if the layer budget is blown.
+**Refuse to advance** if any surviving Tier 1 hook fails the delete-test or is inert (drives no loop), if the Tier 1 vocabulary exceeds ~5 without a recorded override, if any mechanic can't name the beat-emotion it reinforces, or if the layer budget is blown.
+
+### Step 2.5 — Core-Loop Declaration (the rail)
+
+This is the rail that stops hooks being declared-but-inert. **Before any branching or structure is drawn, declare the story's core interaction loop(s).** Each load-bearing hook must be the engine of a loop the reader runs repeatedly — otherwise it decorates a tree. Per loop, fill all seven fields:
+
+> **Core-loop declaration (per loop):**
+> - **Reader action** — the thing the reader does repeatedly (sit with him; interrogate the witness; spend a day's ration).
+> - **Hook moved** — which Tier 1 hook it mutates (`counter` bond; `clue` LIST; `currency`).
+> - **Feedback** — how the world *visibly answers* the changed hook (dialogue warms; a new question unlocks; the meter drains).
+> - **Emotional needle** — the feeling the loop pushes each pass (attachment ↑; curiosity renewed; scarcity-dread ↑).
+> - **Polarity** — reinforcing (accelerates — empowerment/slide) or balancing (resists — struggle/grind). *Defines whether the same hook feels like the slide or the climb.*
+> - **Exit condition** — the hook threshold or event that ends the loop and hands to the next beat.
+> - **Wavelength** — inner (within a scene) or outer (across the story). A healthy story stacks at least one of each.
+
+Build each declared loop on the scaffold in `references/ink-atrament-mechanics.md § Layer 2.5` (sticky action → hook mutation → conditional-text feedback → divert-back → threshold exit); the Part-C recipes (`emotion-mechanic-map.md`) are ready-made loops to drop in.
+
+**Reject a story with zero declared loops.** It's a branch-tree — the hooks will be inert no matter how many are declared, and the design has nothing to be accountable to but ending distribution. ("This is a branch-tree; no hook drives interaction.") Push back to Step 2.1: *what is the reader doing over and over, and how does each pass feel different?*
+
+**Refuse to advance** if no core loop is declared; if a declared loop is missing any of the seven fields; if a load-bearing hook from Step 2.4 is not the engine of a declared loop; or if every declared loop is inner (no outer loop to stack against) without a recorded override.
+
+Record the declarations in the constitution's Mechanic-map section (Core-Loop Declaration table; template at `references/constitution-template.md`). The structure shape that *connects* these loops is chosen at assembly (`references/branching-shapes.md`); ending distribution is the downstream check on that connecting branching, not the driver.
 
 ### Phase 2 Artifact — the Mechanic Map
 
@@ -290,12 +318,23 @@ POV and cast are realization decisions: the beat sheet (Phase 1) and mechanic ma
 
 **Decisions:** **person** (first/second/third — second is the gamebook default); **tense** (present/past); **narrator stance** (limited/omniscient/unreliable); **register** (one adjective — literary, hard-boiled, lyrical, comedic). Plus the constitution's editorial layer: **prose profile** (`dialogue-heavy | environmental | action-forward | atmospheric | minimalist` — activates a profile-specific anti-cliché list at verify time; default `environmental` for adaptations, `dialogue-heavy` for original IF); **vocabulary register** (`plain | literary | colloquial | technical | elevated`); **target audience** (`all-ages | young-adult | new-adult | adult`); **reading-level target** (Flesch-Kincaid grade estimate; verify-ink computes the actual and warns at ≥2-grade divergence); **content warnings** (validated against audience).
 
-For self-conversion / PD: default to **inheriting** the source POV (auto-detect and confirm); shifts are deliberate departures. Relocated adaptations need a register that reflects the new setting.
+**Player stance (a gate decision).** The "you" of a gamebook is not one thing — decide which relationship the reader has to the protagonist, because it drives the cold open, the choices, and the pronoun handling:
 
-**Refuse to advance** if any of the four core decisions is unspecified, or prose_profile / vocabulary_register / target_audience / reading-level / content-warnings are unset.
+- **Player-customization** — the reader *makes* the protagonist theirs (name, pronouns, a defining trait). Maximizes ownership; costs reactive-text complexity. Tie it to the pronoun stdlib (`INCLUDE wondo/pronouns.ink`) so dialogue and description agree with the reader's choice. Best when attachment to *self-as-protagonist* is the goal.
+- **Step-into-character** — the protagonist is a specific, pre-authored person (a named debt collector, a hospice nurse); the reader inhabits them. Maximizes voice and authored arc; the reader owns *decisions*, not identity. Best when the engine depends on who this person specifically is.
+- **Undetermined "you"** — the protagonist is a deliberately thin cipher the reader projects onto. Cheapest; flattest. Acceptable for short atmospheric pieces; a red flag if attachment or complicity is a load-bearing emotion (there's no one to be attached to or implicated as).
+
+**Identify-first cold open (a hook-beat pattern).** When the hook beat's warranted emotion is **attachment**, open by having the reader *establish who they are* through a low-stakes choice before the inciting incident — Firewatch's "answer a few questions about your life" pattern. The reader bonds to a protagonist they helped define, so the later cost lands on someone they own. This *is* the attachment loop's first, harmless pass (it pairs with the teach-the-loop rule, Step 2.1). Reserve it for attachment hooks; on a pure-plot thriller it just delays the engine.
+
+**Inclusivity refusal.** Any choice keyed to the protagonist's identity (gender, body, background, orientation) **must include an option the reader can own**, or the choice is cut. A choice that forces every reader into one identity isn't a choice — it's a casting decision wearing a choice's clothes. Either open the identity (player-customization) or make it the author's authored fact (step-into-character) — never a fake fork.
+
+For self-conversion / PD: default to **inheriting** the source POV and stance (auto-detect and confirm; most source fiction is step-into-character); shifts are deliberate departures. Relocated adaptations need a register that reflects the new setting.
+
+**Refuse to advance** if any of the four core decisions or the player stance is unspecified, if prose_profile / vocabulary_register / target_audience / reading-level / content-warnings are unset, or if an identity-keyed choice lacks an ownable option.
 
 ```ink
-// POV (locked at Phase 3): {person}, {tense}, {stance}, {register}
+// POV (locked at Phase 3): {person}, {tense}, {narrator-stance}, {register}
+// Player stance: player-customization | step-into-character | undetermined-you
 // Prose profile: {profile} | Vocabulary: {register} | Audience: {target} | Reading level: grade {N}
 // Content warnings: {list}
 // CONSTITUTION: {slug}-constitution.md
@@ -307,11 +346,13 @@ Append the POV section to the constitution here.
 
 **Question:** Who's in this story, how often? The most common Wondo mistake is introducing eight named characters in the opening act and never mentioning six again.
 
-**Decisions:** **protagonist** (name or "unnamed"; one sentence each on who they are and what they want); **named cast** (up to 5 — more is a red flag for the length budget); **screen-time budget** (target % of runs each appears in; protagonist 100%; below 20% → "atmospheric" or cut); **motivation** (one concrete verb-phrase each); **voice signature** per named character (vocab register; stress fragmentation; deflection strategy; one optional speech tic). Voice-homogeneity test: a line of dialogue should not be reassignable to another character without the name tag.
+**Decisions:** **protagonist** (name or "unnamed"; one sentence each on who they are and what they want); **named cast** (up to 5 — more is a red flag for the length budget); **screen-time budget** (target % of runs each appears in; protagonist 100%; below 20% → "atmospheric" or cut); **motivation** (one concrete verb-phrase each); **voice signature** per named character (vocab register; stress fragmentation; deflection strategy; one optional speech tic); **concrete particular** (≥1 specific, non-functional detail — a chipped front tooth, a habit of folding receipts into thirds, a son's name she mentions twice). Voice-homogeneity test: a line of dialogue should not be reassignable to another character without the name tag.
+
+**Why a particular.** A character defined only by their plot function ("the witness," "the boss") reads as a role, not a person — and the reader can't form attachment to a role. One concrete particular makes them specific enough to care about. The particular is also a ready **reactive-text** hook: surface it through environmental detail or an `[info]` tag that fires when the character is on screen, so the world keeps reminding the reader who this is.
 
 For self-conversion / PD: mark **inherited vs. new** cast (the 5-cap still applies; push excess to atmospheric, record source attribution); **inherit names** by default; confirm inherited **motivations** match the source.
 
-**Refuse to advance** if any character lacks a motivation or a voice signature, or more than 5 named cast without source attribution / justification.
+**Refuse to advance** if any character lacks a motivation, a voice signature, or a concrete particular, or more than 5 named cast without source attribution / justification.
 
 ```ink
 // Cast (locked at Phase 3):
@@ -330,7 +371,9 @@ Realize the design: turn the ending-fan intent (Phase 1) into named conclusions,
 
 **Wondo target distribution:** no ending below 1% or above 60%; healthiest for 5 endings is 15–25% each; a deliberately bottlenecked story can target up to 50% on the dominant ending.
 
-**Decisions:** **count** (3–7); **names** (internal only, values-laden not outcome-laden — `dignified` not `wins`); **target distribution** (sums to 100; deliberate skew recorded as override); **stance** (one sentence each: what the protagonist is left with); **warranted emotion** (carried over from the Phase 1 ending-fan). For self-conversion / PD: hold the canonical-ending placement from Phase 0; record each departure's justification.
+**Decisions:** **count** (3–7); **names** (internal only, values-laden not outcome-laden — `dignified` not `wins`); **target distribution** (sums to 100; deliberate skew recorded as override); **stance** (one sentence each: what the protagonist is left with); **warranted emotion** (carried over from the Phase 1 ending-fan); **cost/reward** (one line each: what this ending *gives* and what it *takes*, distinct from the values-stance it resolves). For self-conversion / PD: hold the canonical-ending placement from Phase 0; record each departure's justification.
+
+**Goal is not reward.** Reaching an ending is the *goal*; the reward is what the protagonist actually walks away with, and it rarely equals the goal — that gap is where an ending earns its emotion. `END_accidental_triumph` wins the wrong thing; `END_pyrrhic_victory` wins at a cost beyond the asking price. Name the cost and the reward separately for each ending so no ending reads as a flat "you got the goal / you didn't." (For multi-session stories, the cost/reward of one session's ending can seed the next session's goal — a nested goal-action-reward cycle; note it if relevant, but a single-session Wondo story doesn't need it.)
 
 **Subplot registry (0–3).** Secondary threads (a relationship arc, a side mystery, a recurring object), each with id / start knot / develop knots / resolve knot. `verify-ink.ts` walks each start → develop → resolve chain and warns when no walk reaches the resolve knot.
 
@@ -422,6 +465,17 @@ LIST ...
 -> END
 ```
 
+### Choose the branching shape
+
+Before wiring knots, pick the **shape** that connects the declared loops (Step 2.5) into a whole. The shape is the skeleton of branches *between* loops; it determines reach risk and the analytics signature. Read `references/branching-shapes.md` and choose:
+
+- **Default: Branch-and-Bottleneck.** Branches fan, then gather at bottleneck beats that read the accumulated hooks, then fan again. It's the safest reach profile (bottlenecks guarantee shared knots clear 5%) and it pairs naturally with the loop rail — the loop runs in the fanned section, the bottleneck reads its hook. Choose this unless you have a reason not to.
+- **Spoke-and-Hub** and **Loop-and-Grow** are the loop-rail-native shapes — a central hub the reader returns to between loop passes (interrogation, the route, the ward). Prefer these when the core loop *is* the structure.
+- **Gauntlet**, **Time Cave**, and **Quest** are available with their reach tradeoffs noted in the reference.
+- **Open Map is excluded** — its reach profile blows the 5% floor across a session-bounded story.
+
+Record the chosen shape in the constitution. The ending distribution (verified below) is the downstream check on this shape, not its driver.
+
 ### Outline pass
 
 Emit `{slug}-outline.ink`. Every knot body is **one short prose paragraph** (3–6 sentences) establishing scene, voice, and stakes in the resolved POV — enough for a coherent compressed read, not the finished prose. The outline must already be **wired and working**: every named knot reachable on ≥5% of runs; every choice changes a variable, mutates state, or leads to a different knot; branching factor 2–3 per choice point; every `=== END_* ===` reachable; `-> start` placed before any knot definition.
@@ -460,13 +514,13 @@ node --no-warnings=ExperimentalWarning \
   stories/{slug}/{slug}-outline.ink     # then again on {slug}.ink
 ```
 
-Each run executes: **static checks** (regex before compile — dangling diverts, orphan knots, mid-line tildes, missing endings block; plus a non-gating warning for deprecated `# DISPLAY`/`# ITEMS`/`# PLACES` directives and for `# OBSERVE` of an undeclared name); **constitution-alignment** (anti-cliché scan, three-path warning, forced-branch detection, visible-consequence walk, subplot resolution, Flesch-Kincaid grade); **compile** (`inkjs.Compiler`); **smoke walk** (one fixed-seed walk, 5000-step cap); **distribution** (400 walks, ending shares vs. the `// Endings (locked at Phase 4):` targets — the regex also accepts the legacy `Gate N` label). The script auto-installs `inkjs` into `~/.cache/wondo-gamebook/` on first run (~30 MB). Requires Node.js 22+ (24 recommended).
+Each run executes: **static checks** (regex/graph before compile — dangling diverts, orphan knots, mid-line tildes, missing endings block; the **loop-rail checks** — inert-hook warn, open-loop error, branch-tree warn via divert-graph cycle detection; plus a non-gating warning for deprecated `# DISPLAY`/`# ITEMS`/`# PLACES` directives and for `# OBSERVE` of an undeclared name); **constitution-alignment** (anti-cliché scan, three-path warning, forced-branch detection, visible-consequence walk, subplot resolution, declared-but-unbuilt-loop advisory, Flesch-Kincaid grade); **compile** (`inkjs.Compiler`); **smoke walk** (one fixed-seed walk, 5000-step cap); **distribution** (400 walks, ending shares vs. the `// Endings (locked at Phase 4):` targets — the regex also accepts the legacy `Gate N` label). The script auto-installs `inkjs` into `~/.cache/wondo-gamebook/` on first run (~30 MB). Requires Node.js 22+ (24 recommended).
 
 The distribution phase is the **local twin of Wondo's publish-time ending-distribution simulator** — the same random-walk algorithm Wondo runs in-browser at publish (its `dist-walk.worker.ts`): identical probe tags, mulberry32 PRNG, and `0x9e3779b1` seed derivation. So a clean local distribution predicts a clean publish, and passing the same `--seed` reproduces a specific Wondo walk set exactly. Surfacing this table to the author at the verification gate *is* running the Wondo ending distribution before publish. See `references/verify-ink.md § Parity with Wondo's publish-time simulator`.
 
 **Exit codes:**
 - `0` — all gating phases passed. Distribution table printed.
-- `1` — compile failed, runtime errored, or a static structural error (dangling divert, etc.).
+- `1` — compile failed, runtime errored, or a static structural error (dangling divert, **open loop**, etc.).
 - `2` — compiled and walked OK, but a declared `END_*` was never reached or its share is below 1% / above 60% on N≥100 runs.
 - `3` — craft-rules failure (only with `--strict-craft`): anti-cliché hit, three-path violation, forced branch, missing visible consequence, unresolved subplot, or reading-level divergence. Without `--strict-craft` these are warnings.
 - `64/66/69/70` — invocation problem (bad flag, missing file, npm bootstrap failure, inkjs version mismatch).
@@ -484,6 +538,10 @@ The distribution phase is the **local twin of Wondo's publish-time ending-distri
 | Tilde directive prints as prose | `~ has_key = true` written inline with text | Move the tilde to its own line |
 | Smoke walk: 1-step `__terminal:unknown` | `-> start` placed *after* all knot definitions | Move `-> start` above the first knot |
 | Deprecated `# DISPLAY`/`# ITEMS`/`# PLACES` warning | Old display directive | Migrate to `# OBSERVE: var` + a `# TOOLBAR` render |
+| `Open loop: knot X diverts back on itself…` | A sticky-choice loop with no threshold exit or exit choice | Add a `{var >= N: -> exit}` guard or a choice leading out (`§ Layer 2.5`) |
+| `Branch-tree: no interaction loop found…` | Hooks declared but no knot loops back — the headline failure | Declare and build a core loop (Step 2.5); the hooks are inert otherwise |
+| `Inert hook 'X': mutated but never read back` | A hook changed but never re-read on a later pass | Read it in a `{X: …}` feedback or threshold, or cut it |
+| `constitution declares a core loop … but the ink builds none` | Core-Loop Declaration written but never realized in Ink | Build the declared loop on the scaffold, or remove the declaration |
 
 Useful flags: `--runs <n>` (default 400; `<100` suppresses distribution gating), `--seed <n>`, `--seed-run <n>`, `--strict-reach`, `--strict-craft`, `--no-distribution`, `--quiet`, `--json`. Full reference: `references/verify-ink.md`.
 
@@ -532,6 +590,14 @@ Recorded overrides are honored. "I don't know what it's for" is not a reason —
 **The Mechanic in Search of an Emotion.** A hook (or a `[progress]` bar, or background music) the author wants because it's cool, with no beat warranting the feeling it carries. Cut at Phase 2 — mechanics follow emotion.
 
 **The Over-Stack (Presentation Noise).** Every beat buzzing with a meter, music, and a timed choice. No dynamic range. Lead with one mechanic per beat; add a second layer only at peaks.
+
+**The Branch-Tree.** Choices fan out to endings and the hooks are declared but never drive a repeated reader action. The single most common failure of this skill's output. The whole design is accountable to nothing but ending distribution. Refuse at Phase 2 Step 2.5 — declare at least one core loop, or there's no interaction to verify.
+
+**The Dead Loop / Inert Hook.** A hook mutated but never read back on a later pass (or read but never mutated). It looks like state but does no emotional work. Dead-loop-test every hook at Step 2.4; the verifier flags it. Put it in a loop or cut it.
+
+**The Open Loop.** A loop the reader enters with no exit condition — the sticky choice has no threshold that ever ends it, so the story can spin in place. The verifier errors on it. Every declared loop names its exit (Step 2.5).
+
+**Polarity Confusion.** A loop the author wants to feel like *the slide* (complicity accelerating) built as a balancing loop that resists, or vice versa. The mechanic and the intended feeling fight. Name the polarity in the declaration and build the scaffold to match (`§ Layer 2.5`).
 
 **The Cosmetic Mechanic.** A hook whose mutation nothing downstream reads. Delete-test it; if removing it changes no prose and no reachable knot, cut it.
 
@@ -589,10 +655,12 @@ If no project structure exists, ask first. The phase artifacts are embedded as c
 
 - **Phase 0:** Original IF. Working title *Last Stop on the Route.* 20 minutes (~4,000 path words, ~8,000 total, ~25 knots).
 - **Phase 1:** Logline — "A debt collector must clear an impossible route by nightfall or lose his own footing." Engine — the quota system can't be satisfied *and* leave anyone whole; compromise is impossible because mercy and survival are the same scarce resource. Theme — "you cannot collect a debt without paying one." Want (clear the route, go home) vs. need (be someone he can live with). Beat sheet: hook *curiosity rising* → inciting *unease spiking* → midpoint *complicity rising* (the first door he could have walked away from) → crisis *dread, floor* → climax fan (*reckoning* / *grief* / *relief* per ending).
-- **Phase 2:** The mercy/survival axis → one signed `counter` (opposition axis) carrying complicity + tension + the ending fan, shown as a `[progress]` bar he moves himself via once-only dose-choices; crisis gets `# continue_maximally: false`; quiet doorway beats stay prose-only. Tier-1 vocabulary: 3 hooks.
-- **Phase 3:** Second person, present, limited, hard-boiled; prose profile `action-forward`; cast: unnamed protagonist + Mara (60%, "keep her child"), Rance (40%, "make him hit quota"), Pelt (25%, "get acknowledgment") — each with a voice signature.
-- **Phase 4:** 5 endings, values-named, summing to 100, each tagged with its warranted emotion; the axis `counter` + two items declared and wired; subplot `pelt_apology` registered.
-- **Assembly:** outline pass (one paragraph per knot) → `verify-ink.ts` exit 0, distribution clean → author signs off → prose pass → verify again → Phase 6 brief.
+- **Phase 2:** The mercy/survival axis → one signed `counter` (opposition axis) carrying complicity + tension + the ending fan, shown as a `[progress]` bar he moves himself via once-only dose-choices; crisis gets `# continue_maximally: false`; quiet doorway beats stay prose-only. Tier-1 vocabulary: 3 hooks. **Core-loop declaration** — *Reader action:* work each door on the route (collect, soften, or walk away). *Hook moved:* the signed `ledger` counter. *Feedback:* the `[progress]` bar slides toward Mercy or Quota, and the *next* door's framing changes — a softened debtor greets you by name, a squeezed one bars the chain. *Emotional needle:* complicity ↑ each pass. *Polarity:* **reinforcing** — each collection makes the next easier to justify (the slide). *Exit condition:* the route runs out of doors → crisis. *Wavelength:* the door is the **inner** loop; the whole route to nightfall is the **outer** loop. Built on the `§ Layer 2.5` scaffold: sticky door-choice → `~ ledger += …` → `{ledger > 0: …}` feedback → `-> next_door` → `{doors_left <= 0: -> nightfall}`. The midpoint reads the *accumulated* `ledger` ("the first door you remember a name from") — the hook moved early, paid off late.
+- **Phase 3:** Second person, present, limited, hard-boiled; prose profile `action-forward`; cast: unnamed protagonist + Mara (60%, "keep her child"), Rance (40%, "make him hit quota"), Pelt (25%, "get acknowledgment") — each with a voice signature and one concrete particular.
+- **Phase 4:** 5 endings, values-named, summing to 100, each tagged with its warranted emotion *and* its goal-vs-cost line; the axis `counter` + two items declared and wired; subplot `pelt_apology` registered. Branch-and-Bottleneck shape (the route doors fan, the nightfall bottleneck gathers the `ledger`, the fan reopens into the ending fan).
+- **Assembly:** outline pass (one paragraph per knot) → `verify-ink.ts` exit 0, distribution clean, no dead-loop warning → author signs off → prose pass → verify again → Phase 6 brief.
+
+**A second loop, balancing polarity.** Swap the premise to a hospice night nurse who sits with a dying patient across one shift. *Reader action:* choose how to spend each visit (sit quietly, ask about his life, tend the machines). *Hook moved:* a `bond` counter. *Feedback:* with each visit his guard lowers — a closed answer becomes a story, a story becomes a confession — and reactive text colors the room warmer. *Emotional needle:* attachment ↑. *Polarity:* **balancing** — the deeper the bond, the more each visit *costs* the nurse, because she knows how it ends (the climb, not the slide). *Exit condition:* `bond >= 4` unlocks the patient's last request; dawn ends the loop regardless. *Wavelength:* the visit is **inner**, the shift is **outer**. The crisis reads the accumulated `bond` — a high bond turns the death from an event into a *grief* the reader earned by choosing to stay. Same scaffold, opposite polarity: where the debt collector's loop accelerates complicity, the nurse's loop makes attachment progressively harder to bear. Neither is a branch-tree; in both, the hook the reader moved on pass one is what the climax reads.
 
 ---
 
@@ -600,6 +668,7 @@ If no project structure exists, ask first. The phase artifacts are embedded as c
 
 - Produce Ink before the design phases (1–2) and realization phases (3–4) resolve.
 - Advance a hollow beat, a flat contour, or a mechanic that can't name the emotion it reinforces.
+- Ship a branch-tree — choices fanning to endings with declared-but-inert hooks and no core loop. Declare at least one closed, hook-driven loop (Step 2.5) before any structure is drawn.
 - Manufacture an emotion the situation doesn't warrant. Naming *triumph* at an unearned beat is worse than naming nothing.
 - Accept a dramatic engine that allows compromise.
 - Emit `{slug}.ink` before `verify-ink.ts` exits 0 on `{slug}-outline.ink` and the author signs off.

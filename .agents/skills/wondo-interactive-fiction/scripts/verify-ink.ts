@@ -37,6 +37,7 @@ interface StaticResult {
   divertCount: number;
   diagnostics: Diagnostic[];
   hasError: boolean;
+  hasLoop: boolean;          // a knot diverts back to a prior label → an interaction loop exists
 }
 
 interface CompileResult {
@@ -420,6 +421,142 @@ function runStaticChecks(source: string): StaticResult {
     }
   }
 
+  // ===================================================================
+  // Loop-rail checks (regex heuristics). The skill's center of gravity is
+  // the hook-driven interaction loop (SKILL.md Step 2.5); a hook that never
+  // closes a loop is inert decoration on a branch-tree. These catch the
+  // three source-detectable failure shapes. (Polarity — the 4th check — is
+  // intent, so it lives in constitution-alignment where the declaration is.)
+  // ===================================================================
+  let hasLoop = false;
+  {
+    const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    // Knot regions: name -> body text (header-exclusive, up to the next header).
+    type Region = { name: string; body: string };
+    const regions: Region[] = [];
+    for (let i = 0; i < knotMatches.length; i++) {
+      const cur = knotMatches[i];
+      const start = (cur.index ?? 0) + cur[0].length;
+      const end = i + 1 < knotMatches.length ? (knotMatches[i + 1].index ?? source.length) : source.length;
+      regions.push({ name: cur[1], body: source.slice(start, end) });
+    }
+
+    const declaredVars = [...source.matchAll(/^[ \t]*(?:VAR|LIST)[ \t]+(\w+)/gm)].map((m) => m[1]);
+
+    // --- Check 1: inert hook → warn.
+    // A hook mutated but never read back (or read but never mutated) does no
+    // loop work. "Read" = appears in a {…} conditional/interpolation, is
+    // surfaced via # OBSERVE, or rendered in a value={…}.
+    for (const name of declaredVars) {
+      const e = esc(name);
+      const mutated = new RegExp(`~\\s*${e}\\b`).test(source);
+      const read =
+        new RegExp(`\\{[^}\\n]*\\b${e}\\b`).test(source) ||
+        new RegExp(`#\\s*OBSERVE:\\s*${e}\\b`).test(source) ||
+        new RegExp(`value\\s*=\\s*\\{?\\s*${e}\\b`).test(source);
+      if (mutated && !read) {
+        diagnostics.push({ severity: "warn", message: `Inert hook '${name}': mutated but never read back — it drives no loop. Read it on a later pass (a {${name}: …} feedback or threshold) or cut it.` });
+      } else if (read && !mutated) {
+        diagnostics.push({ severity: "warn", message: `Inert hook '${name}': read but never mutated — it never changes, so the loop never turns. Mutate it on the reader's repeated action or cut it.` });
+      }
+    }
+
+    // --- Check 3 (hasLoop): cycle detection over the knot divert graph. A
+    // loop is a cycle — a knot reachable from itself through diverts. This
+    // catches both within-knot loops (-> top) and cross-knot loops (the
+    // canonical scaffold: hub -> action_knot -> hub.top). Stitch targets
+    // resolve to their parent knot.
+    const stitchToKnot = new Map<string, string>();
+    for (const r of regions) {
+      for (const m of r.body.matchAll(/^=\s+(\w+)\s*$/gm)) stitchToKnot.set(m[1], r.name);
+    }
+    const resolveHead = (target: string): string | null => {
+      const head = target.split(".")[0];
+      if (RESERVED_DIVERTS.has(head)) return null;
+      if (knots.has(head)) return head;
+      if (stitchToKnot.has(head)) return stitchToKnot.get(head)!;
+      return null; // dangling — reported elsewhere
+    };
+    const adjacency = new Map<string, Set<string>>();
+    for (const r of regions) {
+      const targets = new Set<string>();
+      const bodyNoComments = r.body.replace(/\/\/[^\n]*/g, "");
+      for (const m of bodyNoComments.matchAll(/->\s*([\w.]+)/g)) {
+        const k = resolveHead(m[1]);
+        if (k) targets.add(k);
+      }
+      adjacency.set(r.name, targets);
+    }
+    const cyclic = new Set<string>(); // knots that sit on a cycle
+    {
+      const WHITE = 0, GRAY = 1, BLACK = 2;
+      const color = new Map<string, number>();
+      for (const k of adjacency.keys()) color.set(k, WHITE);
+      const stack: string[] = [];
+      const dfs = (node: string): void => {
+        color.set(node, GRAY);
+        stack.push(node);
+        for (const next of adjacency.get(node) ?? []) {
+          if (color.get(next) === GRAY) {
+            // back-edge → everything from `next` up the stack is on a cycle.
+            const from = stack.lastIndexOf(next);
+            if (from >= 0) for (let i = from; i < stack.length; i++) cyclic.add(stack[i]);
+          } else if (color.get(next) === WHITE) {
+            dfs(next);
+          }
+        }
+        stack.pop();
+        color.set(node, BLACK);
+      };
+      for (const k of adjacency.keys()) if (color.get(k) === WHITE) dfs(k);
+    }
+    hasLoop = cyclic.size > 0;
+
+    // --- Check 2: open loop → error. A within-knot loop (self-divert or a
+    // back-edge to a same-knot label) with no threshold guard and no choice
+    // leading out can only end by exhausting sticky choices. Kept within-knot
+    // (conservative) because this is an error-level gate; cross-knot infinite
+    // loops are caught by the smoke walk's step cap.
+    for (const r of regions) {
+      const labels = new Set<string>();
+      for (const m of r.body.matchAll(/^=\s+(\w+)\s*$/gm)) labels.add(m[1]);
+      for (const m of r.body.matchAll(/^\s*-\s*\((\w+)\)/gm)) labels.add(m[1]);
+
+      let selfLoop = new RegExp(`->\\s*${esc(r.name)}\\b`).test(r.body);
+      if (!selfLoop) {
+        for (const lab of labels) {
+          const def = r.body.match(new RegExp(`^(?:=\\s+${esc(lab)}\\s*$|\\s*-\\s*\\(${esc(lab)}\\))`, "m"));
+          if (!def) continue;
+          const defIdx = def.index ?? 0;
+          const back = new RegExp(`->\\s*${esc(lab)}\\b`, "g");
+          let bm: RegExpExecArray | null;
+          while ((bm = back.exec(r.body)) !== null) {
+            if (bm.index > defIdx) { selfLoop = true; break; }
+          }
+          if (selfLoop) break;
+        }
+      }
+      if (!selfLoop) continue;
+
+      const loopTargets = new Set<string>([r.name, ...labels]);
+      const choiceExits = [...r.body.matchAll(/^[ \t]*[*+][^\n]*->\s*([\w.]+)/gm)]
+        .map((m) => m[1].split(".")[0])
+        .some((t) => !loopTargets.has(t) && !RESERVED_DIVERTS.has(t));
+      const conditionalGuard =
+        /\{[^}\n]*->/.test(r.body) ||
+        /\{[^}\n]*(>=|<=|==|!=|>|<)[^}\n]*\}/.test(r.body);
+      if (!choiceExits && !conditionalGuard) {
+        diagnostics.push({ severity: "error", message: `Open loop: knot '${r.name}' diverts back on itself with no threshold exit and no choice leading out. Add a {var >= N: -> exit} guard or an exit choice (SKILL.md § Layer 2.5 scaffold).` });
+      }
+    }
+
+    // --- Check 3 (story-level): no loop anywhere, but hooks declared → branch-tree.
+    if (!hasLoop && declaredVars.length > 0) {
+      diagnostics.push({ severity: "warn", message: `Branch-tree: no interaction loop found (no knot diverts back to a prior label), yet ${declaredVars.length} hook(s) are declared — they are likely inert. Declare a core loop (SKILL.md Step 2.5).` });
+    }
+  }
+
   const hasError = diagnostics.some((d) => d.severity === "error");
   return {
     knots,
@@ -428,6 +565,7 @@ function runStaticChecks(source: string): StaticResult {
     divertCount: divertMatches.length,
     diagnostics,
     hasError,
+    hasLoop,
   };
 }
 
@@ -1264,6 +1402,30 @@ function runConstitutionAlignment(
     info.push(
       `[verify-ink] no CONSTITUTION comment found — craft-rules checks degrade gracefully`,
     );
+  }
+
+  // 1b. Loop-rail check 4 — polarity / declared-but-unbuilt loop (advisory).
+  // The Core-Loop Declaration (SKILL.md Step 2.5) lives in the constitution,
+  // so it's the only place polarity intent is recorded. Cross-reference the
+  // declaration against the ink the static phase already scanned: if the
+  // constitution declares a core loop (a Polarity field) but no loop was
+  // found in the ink, the rail's promise is unkept — the loop is declared
+  // but not built. Advisory (warn), never gating on its own.
+  if (constitutionPath && constitution) {
+    let constitutionRaw = "";
+    try {
+      constitutionRaw = readFileSync(constitutionPath, "utf8");
+    } catch {
+      /* already reported above if unreadable */
+    }
+    const polarityDecl = constitutionRaw.match(/Polarity\s*[:|]\s*(reinforcing|balancing)/i);
+    const declaresLoop = /Core[- ]?loop/i.test(constitutionRaw) && /Polarity/i.test(constitutionRaw);
+    if (declaresLoop && !staticResult.hasLoop) {
+      const pol = polarityDecl ? ` (declared polarity: ${polarityDecl[1].toLowerCase()})` : "";
+      warnings.push(
+        `[craft] constitution declares a core loop${pol} but the ink builds none — no knot diverts back to a prior label. The declared loop is not built (SKILL.md Step 2.5 / § Layer 2.5).`,
+      );
+    }
   }
 
   const craftRules = loadCraftRules();

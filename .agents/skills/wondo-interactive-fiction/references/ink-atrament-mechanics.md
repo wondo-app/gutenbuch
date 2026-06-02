@@ -137,6 +137,77 @@ These shape *how the reader moves through the graph and what choosing feels like
 - **once-only vs sticky** is the agency-over-reversibility dial. Once-only choices make consequences *feel* permanent (regret, dread). Sticky choices make a space *feel* masterable (curiosity, control).
 - **gather/weave** is how you get the *feeling* of branching (divergence) without paying for an exploding tree — the single most important structural mechanic for Wondo's analytics rubric.
 
+These flow primitives are not just for branching — **sticky `+`, gather `- (label)`, and stitches are the load-bearing parts of the core loop scaffold below.** Read Layer 2.5 to see them assembled into a closed feedback cycle rather than a tree.
+
+---
+
+## Layer 2.5 — The core loop scaffold (where hooks become an engine) `[Ink]`
+
+Layers 1–2 list the loop's *parts* separately — a sticky choice here, a counter there, a conditional block over in Layer 3. This section is the one artifact the rest are scattered around: the **canonical closed loop** that wires those primitives into a feedback cycle a hook can actually drive.
+
+**Why this layer exists.** A *branch* is a tree: traversed once, its only output is which leaf you reach. A hook does emotional work only inside a *loop* — the reader acts, a hook changes, the world re-renders to reflect the changed hook, the reader *feels* the change, and acts again. **Without loops, hooks have nothing to do; without hooks, loops have nothing to remember.** A branch-to-ending tree has no loop — it has a decision, made once, with the feedback deferred to the ending screen. That is why hook-less stories feel flat in the middle: there is no loop to *be in*. The emotion lives in the feedback step — the moment the world visibly answers what the reader did.
+
+### The scaffold (five labelled parts)
+
+```ink
+=== the_ward ===
+// a hub/scene the reader passes through repeatedly
+= top
+{ bond >= 3:
+    -> the_turn          // (5) EXIT: threshold met, the loop has done its work
+}
+You sit with him again. { bond > 0: He knows your face now. | He doesn't look up. }
++ [Adjust his pillow.]   ~ bond++        // (1) ACTION + (2) MUTATE the hook
+  { bond == 1: His shoulders ease, a little. | He lets you. }   // (3) FEEDBACK reflects the hook
+  -> top                                 // (4) LOOP back — state has changed
++ [Check the chart instead.]             // a non-bonding option keeps the loop honest
+  -> top
+- (the_turn)
+// the bond the reader built by hand is now read by the next beat
+```
+
+That is the whole interaction↔emotion cycle in nine lines. The five parts, each assembled from a primitive documented elsewhere in this file:
+
+| # | Part | What it does | Primitive (layer) |
+|---|---|---|---|
+| 1 | **action** | the thing the reader does repeatedly | sticky choice `+` (Layer 2) |
+| 2 | **mutate** | the hook's state changes | `~ bond++` — a Tier 1 hook (Layer 1) |
+| 3 | **feedback** | the world *visibly answers* the changed hook | conditional text `{bond …}` (Layer 3); optionally a `[progress]` bar (Layer 4) |
+| 4 | **loop-back** | the action stays available; the reader returns changed | divert `-> top` to a stitch (Layer 2) |
+| 5 | **exit** | a threshold or event ends the loop and hands to the next beat | guard `{bond >= N: -> …}` + gather `- (label)` (Layers 2–3) |
+
+The reader **builds the bond with their own repeated actions**, then a later beat reads it — attachment the reader *manufactured* rather than was told. No branch-tree can produce that feeling; only a loop can.
+
+### Stitches are the loop's native home
+
+The cleanest Ink expression of a loop is a knot whose **stitches** are the loop's states and whose **gather** is the exit. A hub the reader queries — the Spoke-and-Hub / Loop-and-Grow shape — uses stitches (`= ask_about_X`, `= ask_about_Y`) as spokes, with each spoke diverting back to a selector stitch:
+
+```ink
+=== interrogation ===
+= menu
+{ LIST_COUNT(case) >= 3: -> accuse }     // (5) EXIT
+What do you press her on?
++ [Her alibi.]        -> alibi
++ [The missing hour.] -> the_hour
+= alibi
+~ case += contradiction                  // (1)(2) ACTION + MUTATE
+"I was home." She says it a half-beat too fast. { case ? contradiction: You've heard this before. }  // (3) FEEDBACK
+-> menu                                   // (4) LOOP back; new spokes may now be reachable
+= the_hour
+~ case += gap
+{ case ? gap: The clock doesn't add up. }
+-> menu
+= accuse
+```
+
+`Loop-and-Grow` *requires* a hook: without a `counter`/`clue`/`trust` changing across passes, there is nothing to grow, and it degenerates into a plain hub with unchanging prose. The loop and the hook are two halves of one mechanism.
+
+### Wavelengths — loops nest
+
+A fast **inner loop** (each pass through a scene) rides inside a slower **outer loop** (the chapter, the relationship, the whole story), the way small waves ride on long ocean rollers. Stacking loops of different periods is what *creates* the rise-and-release rhythm — it is the interaction-level form of **dynamic range** (see `emotion-mechanic-map.md § dynamic range`). A healthy story stacks at least one inner and one outer loop. When Phase 2 declares a loop (Core-Loop Declaration, `SKILL.md`), it tags each as **inner** or **outer**.
+
+> **Where loops feed the skill.** The Core-Loop Declaration gate (`SKILL.md`, before structure) requires at least one loop built on this scaffold; the emotion-map recipes (`emotion-mechanic-map.md § Part C`) are each a named loop with a drop-in scaffold; and `verify-ink.ts` runs dead-loop checks (open loop → error; inert hook / branch-only → warn) against it. This scaffold is the definition all three point at.
+
 ---
 
 ## Layer 3 — Reactive-text mechanics (prose varies with state) `[Ink]`
@@ -167,50 +238,58 @@ What the *engine* does with Ink tags and markup. This is the authoritative Atram
 
 These reinforce emotion *sensorially* (image, sound, color) and *rhythmically* (pacing, forced choices) — registers the first three layers can't reach. Tags are knot-level (`# TAG`) or choice-level; markup is inline (`[tag]…[/tag]`).
 
+**The three aesthetic levers.** Every Layer-4 mechanic pulls one of three levers — knowing which tells you *what* it reinforces and stops you reaching for the wrong one. Each entry below is tagged `[mood]`, `[juice]`, or `[afford]`:
+
+- **`[mood]`** — sustained atmosphere set deliberately (the world's color, score, weight). Holds a feeling across a stretch. *Mood-board thinking.*
+- **`[juice]`** — audiovisual feedback that *amplifies a single action or beat* the instant it happens (the jolt, the meter ticking, the banner). The Layer-4 half of the loop's **feedback** step (Layer 2.5).
+- **`[afford]`** — an element that signals *what it is or does* (a once-only choice that reads as final, a `[progress]` bar that reads as a meter, a `[button]` that reads as openable). UX legibility.
+
+**Presentation is reinforcement, never load-bearing** (restated from the caution below): a reader may have audio muted, images off, motion reduced. Levers deepen what the prose already carries; they never carry it alone.
+
 ### 4a. Meters and visible state (via `# OBSERVE` + `# TOOLBAR`)
 
 To surface any state, register it reactive with `# OBSERVE: var`, then render it in a `# TOOLBAR: fn` function. The toolbar is one author-defined surface — it replaces the old fixed `# DISPLAY`/`# ITEMS`/`# PLACES` panels with whatever you choose to emit.
 
 | Mechanic | Syntax | Emotional use |
 |---|---|---|
-| **make state reactive** | `# OBSERVE: heat` (global tag) | prerequisite — exposes the var to the UI so a toolbar/markup can render it live |
-| **toolbar HUD** | `# TOOLBAR: hud` + `=== function hud()` emitting text or markup | the persistent status surface — meters, counts, a clue tally |
-| **status line** | inside the toolbar fn: `Heat: {heat}` | a number the reader *reads* (resources, currency) |
-| **progress bar** | `[progress value={heat} min=0 max=100 style=accent]Heat[/progress]` | a meter the reader *feels* fill or drain — timers, trust, an opposition axis |
-| **overlay (inventory / places / stats)** | toolbar fn with `[button=inventory]Inventory[/button]` → an `inventory()` function returning `[title]…[/title]` + contents | browsable inventory, explored places, character stats — depth on demand, all author-defined (no fixed panels) |
+| **make state reactive** | `# OBSERVE: heat` (global tag) | `[afford]` prerequisite — exposes the var to the UI so a toolbar/markup can render it live |
+| **toolbar HUD** | `# TOOLBAR: hud` + `=== function hud()` emitting text or markup | `[afford]` the persistent status surface — meters, counts, a clue tally |
+| **status line** | inside the toolbar fn: `Heat: {heat}` | `[afford]` a number the reader *reads* (resources, currency) |
+| **progress bar** | `[progress value={heat} min=0 max=100 style=accent]Heat[/progress]` | `[juice]` a meter the reader *feels* fill or drain — timers, trust, an opposition axis; the loop's visible feedback |
+| **overlay (inventory / places / stats)** | toolbar fn with `[button=inventory]Inventory[/button]` → an `inventory()` function returning `[title]…[/title]` + contents | `[afford]` browsable inventory, explored places, character stats — depth on demand, all author-defined (no fixed panels) |
 
 ### 4b. Pacing and forced choices (the rhythm layer)
 
 | Mechanic | Syntax | Emotional use |
 |---|---|---|
-| **click-to-continue** | `+ [>>>] -> next` | controls the *rhythm of revelation* — a beat lands alone before the reader moves on |
-| **timed continue** | `+ [>>>3] -> next` | auto-advances after 3s — inevitability, the moment passing |
-| **paced continue** | `+ [>>>(clickable=3 animation=5 continue=10)] -> next` | fine-grained dread pacing — when the reader *can* act, when it acts for them |
-| **pause after each line** | `# continue_maximally: false` (global) | slows the whole story to one line at a time — suspense, dread, gravity |
-| **auto-choice / timeout** | `# AUTO_CHOICE: delay=10 choice="Run"` | a choice that *times out* and picks for you — genuine loss of control (panic) |
-| **shuffle choices** | `# SHUFFLE_CHOICES` (knot) | disorientation; no "first option" safety |
-| **prompt framing** | `# PROMPT: What do you do?` | frames the choice's stakes |
+| **click-to-continue** | `+ [>>>] -> next` | `[juice]` controls the *rhythm of revelation* — a beat lands alone before the reader moves on |
+| **timed continue** | `+ [>>>3] -> next` | `[juice]` auto-advances after 3s — inevitability, the moment passing |
+| **paced continue** | `+ [>>>(clickable=3 animation=5 continue=10)] -> next` | `[juice]` fine-grained dread pacing — when the reader *can* act, when it acts for them |
+| **pause after each line** | `# continue_maximally: false` (global) | `[mood]` slows the whole story to one line at a time — suspense, dread, gravity |
+| **auto-choice / timeout** | `# AUTO_CHOICE: delay=10 choice="Run"` | `[juice]` a choice that *times out* and picks for you — genuine loss of control (panic) |
+| **shuffle choices** | `# SHUFFLE_CHOICES` (knot) | `[afford]` disorientation; no "first option" safety |
+| **prompt framing** | `# PROMPT: What do you do?` | `[afford]` frames the choice's stakes |
 
 ### 4c. Sensory grounding
 
 | Mechanic | Syntax | Emotional use |
 |---|---|---|
-| **scene image** | `# IMAGE: dark_room.jpg` or `[picture]x.jpg[/picture]` | one-shot visual punctuation (spiking beats) |
-| **background shift** | `# PAGE_BACKGROUND: storm.jpg` / `# BACKGROUND: CSS(#220000)` | sustained mood; a darkening world |
-| **one-shot sound** | `# AUDIO: glass_break.mp3` | a spike — the jolt |
-| **looped music** | `# AUDIOLOOP: tension.mp3` / `# AUDIOLOOP: false` | sustained tension scoring; silence as release |
-| **layered / clickable image** | `[layers]…[area … to="Choice"]…[/layers]` | exploration, curiosity — a scene to probe |
-| **video** | `[video]clip.mp4[/video]` | high-impact set-piece |
+| **scene image** | `# IMAGE: dark_room.jpg` or `[picture]x.jpg[/picture]` | `[juice]` one-shot visual punctuation (spiking beats) |
+| **background shift** | `# PAGE_BACKGROUND: storm.jpg` / `# BACKGROUND: CSS(#220000)` | `[mood]` sustained mood; a darkening world |
+| **one-shot sound** | `# AUDIO: glass_break.mp3` | `[juice]` a spike — the jolt |
+| **looped music** | `# AUDIOLOOP: tension.mp3` / `# AUDIOLOOP: false` | `[mood]` sustained tension scoring; silence as release |
+| **layered / clickable image** | `[layers]…[area … to="Choice"]…[/layers]` | `[afford]` exploration, curiosity — a scene to probe |
+| **video** | `[video]clip.mp4[/video]` | `[juice]` high-impact set-piece |
 
 ### 4d. Set-apart text blocks
 
 | Mechanic | Syntax | Emotional use |
 |---|---|---|
-| **info box** | `[info side=accent]…[/info]` | letters, intercepts, evidence — text that feels *found* |
-| **banner** | `[banner style=accent allcaps=true]…[/banner]` | a hard announcement — a verdict, a death, a chapter turn |
-| **spoiler / reveal** | `[spoiler]the truth[/spoiler]` | withheld text the reader chooses to uncover — curiosity, reckoning |
-| **highlight** | `[highlight]word[/highlight]` | a word that won't let go |
-| **block / table / layers** | `[block width=60%]…`, `[table]…`, `[layers]…` | structured presentation: ledgers, dossiers, maps |
+| **info box** | `[info side=accent]…[/info]` | `[afford]` letters, intercepts, evidence — text that feels *found* |
+| **banner** | `[banner style=accent allcaps=true]…[/banner]` | `[juice]` a hard announcement — a verdict, a death, a chapter turn |
+| **spoiler / reveal** | `[spoiler]the truth[/spoiler]` | `[afford]` withheld text the reader chooses to uncover — curiosity, reckoning |
+| **highlight** | `[highlight]word[/highlight]` | `[juice]` a word that won't let go |
+| **block / table / layers** | `[block width=60%]…`, `[table]…`, `[layers]…` | `[afford]` structured presentation: ledgers, dossiers, maps |
 
 ### 4e. Continuity (mostly platform-managed)
 

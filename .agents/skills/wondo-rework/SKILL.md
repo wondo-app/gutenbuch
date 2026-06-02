@@ -243,6 +243,8 @@ Change *what is reachable*. `gold > 5` gating a merchant knot is gameplay.
 
 **Acid test:** removing the variable changes which knots are reachable across 100 runs. If removal only changes prose, move it to 5b.
 
+**Hooks should close a loop (so a rework promotes cleanly).** A hook is only load-bearing inside a **loop**: the reader acts, the hook mutates, and a later beat *reads the changed hook back*. A hook mutated but never read (or read but never mutated) is **inert** — the full `wondo-interactive-fiction` skill flags it. Rework is faithfulness-first, so a compressed source with a linear (Gauntlet) spine legitimately leans on fewer loops than original IF — but every hook you *do* declare must be both mutated and read downstream, or cut it. Two terms carry over so a promotion lines up: a **loop** is the repeated reader action a hook powers, and **polarity** is whether that loop accelerates (reinforcing — the slide) or resists (balancing — the climb). Pick mutation directions that match the source's emotional movement.
+
 ### 5b. Display variables
 
 Reader-perceptible meters or tells the Wondo runtime renders natively. Their job is to give the reader a recurring on-screen indicator that subtly nudges path selection without gating reachability.

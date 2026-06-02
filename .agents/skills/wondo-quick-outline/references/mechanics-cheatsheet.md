@@ -23,6 +23,19 @@ Each row shows the canonical Ink declaration form for that hook plus a typical m
 | `choice_memory` | Remembers a specific player decision | `VAR chose_stealth = false  // choice_memory` | `~ chose_stealth = true` · `{chose_stealth: She remembers the silence.}` |
 | `clue` | Discovered piece of mystery information | `VAR vault_location_known = false  // clue` | `~ vault_location_known = true` · `{vault_location_known: You know the hallway.}` |
 
+## Hooks live in loops (so a scaffold promotes cleanly)
+
+A hook only does work inside a **loop**: the reader acts, the hook mutates, and the world *reads the changed hook back* on a later beat. A hook that is mutated (`~ var = …`) but never read in a `{var: …}` conditional — or read but never mutated — is **inert**: it looks like state but does nothing. The full Wondo Interactive Fiction skill (and its `verify-ink` checker) flags inert hooks and refuses a story whose hooks never close a loop. So a Quick Outline scaffold stays promotable by following one rule:
+
+> **Every hook you declare must be both mutated *and* read somewhere downstream.** The "Typical use" column above shows both halves (`~` mutation · `{…}` read) for exactly this reason — emit both, not just the declaration.
+
+Two terms travel with the hook vocabulary so a promoted scaffold lines up with the full skill:
+
+- **Loop** — the repeated reader action a hook powers (work each door; ask each question; spend each ration). If you can't say what the reader does over and over that moves a hook, the hook is probably decoration.
+- **Polarity** — whether the loop **accelerates** (reinforcing — each pass easier, the slide) or **resists** (balancing — each pass costlier, the climb). You don't need to declare polarity in a quick outline, but pick mutation directions that match the feeling: a complicity counter that only climbs reads as a slide; a scarcity `currency` that only drains reads as a tightening grind.
+
+This is the *vocabulary* only — the full loop-declaration method (the seven-field Core-Loop Declaration) lives in the Interactive Fiction skill. Quick Outline just needs to avoid emitting hooks that method would reject.
+
 ## Display directives (Wondo runtime)
 
 Three Wondo runtime tags can follow the hook on the same line to make a value reader-visible. Choosing a directive is independent of choosing a hook.

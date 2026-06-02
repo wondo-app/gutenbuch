@@ -12,6 +12,35 @@ The governing rule, applied everywhere: **a mechanic reinforces an emotion the n
 
 ---
 
+## Part 0 — The loop is the unit of interaction
+
+Before trajectory or hook, decide the **loop**. A branch is traversed once and outputs which ending you reach; a hook only does emotional work inside a loop — *act → mutate a hook → the world re-renders → the reader feels the change → act again*. The emotion is in the feedback step. The canonical closed-loop scaffold (sticky action → hook mutation → conditional-text feedback → divert-back → threshold exit) lives in **`ink-atrament-mechanics.md § Layer 2.5`**; every recipe in Part C below is a named instance of it. The Core-Loop Declaration gate (`SKILL.md`) requires at least one before structure is drawn — a story with no loop is a branch-tree, and its hooks will be inert no matter how many are declared.
+
+### Loop polarity — which way does the loop point? *(Serpa Ch9)*
+
+A loop's **polarity** is an emotional lever the trajectory axis can't name: does the loop *accelerate* or *resist*?
+
+- **Reinforcing (positive)** — the loop feeds its own growth: the more you have, the faster you get more. Reads as **empowerment, momentum, the snowball, the slide, runaway dread.** (`counter` that makes the next gain cheaper.)
+- **Balancing (negative)** — the loop self-corrects: each success makes the next step costlier. Reads as **struggle, tension held taut, the grind, hope-against-odds, the climb.** (`currency`/`timer` that bites harder as it depletes; a gate that raises its threshold.)
+
+**The same hook flips feeling by polarity.** A rising complicity `counter` in a *reinforcing* loop accelerates — each dark choice makes the next easier (the slide). The *same* counter in a *balancing* loop resists — each step costs more (the climb). Same variable, opposite feeling, decided entirely by the loop's polarity. Which feelings want which:
+
+| Want this feeling | Reach for | Why |
+|---|---|---|
+| empowerment, momentum, snowballing dread, the slide | **reinforcing** | the loop's own output lowers the cost of the next pass |
+| struggle, the grind, hope-against-odds, the climb | **balancing** | each pass costs more; progress is fought for |
+
+Polarity is a required field in the Core-Loop Declaration and is carried by every Part C recipe. `verify-ink.ts` runs an advisory **polarity-mismatch** check (does the feedback prose trend opposite to the declared needle?).
+
+### Dynamic range — pacing is a curve, and loops stack to make it *(Sellers wave-stacking + Yerkes-Dodson)*
+
+The layer budget (§ Part E, the over-stack refusal) is not just a Wondo-simulator constraint — it is the craft principle of **dynamic range**, and it has two halves:
+
+- **The arousal curve (Yerkes-Dodson).** Engagement rises with arousal *up to a point*, then collapses into anxiety. A reader stacked with a meter + music + a timed choice on *every* beat is pushed down the right side of the curve into overwhelm, not deeper into the story. Quiet beats are not filler — they are where a newly-learned mechanic *solidifies* (the challenge/break rhythm). Buzz refused = keeping the reader on the top of the curve, not shoving them off it.
+- **Stacked wavelengths (the structural half).** Core loops nest at different periods: a fast **inner loop** (each choice) rides inside a slow **outer loop** (the chapter, the relationship, the whole story), like small waves on long ocean rollers. Tension and release are the *interference pattern* of loops running at different speeds — not decoration sprinkled on a tree. This is dynamic range at the interaction level; it is why the Core-Loop Declaration tags each loop **inner** or **outer** and a healthy story stacks at least one of each.
+
+---
+
 ## Part A — Trajectory → shape, across layers
 
 The trajectory Phase 1 named selects a shape; each shape has a characteristic mechanic in every layer.
@@ -42,6 +71,8 @@ Per emotion: the **Layer 1 hook** (what becomes a variable), then the reinforcin
 | **dread** | `counter` rising, **shown** | L4 `[progress style=accent]` climbing, `# AUDIOLOOP`, `# continue_maximally: false`; L3 block conditionals | visible `[progress]` the reader watches climb |
 | **hope** | `trust`/`counter` rising, shown | L4 `[progress]`, background lightening; L3 lift in prose | visible meter improving |
 
+**Clue delivery — surprise vs. known reward** *(Serpa §3.4, the GAR loop).* A `clue` is a *reward* the reader's action earns, and the kind of reward changes the feeling: prefer **surprise** delivery for clues that fuel reckoning — the reader doesn't know what, or whether, they'll find — because an unknown reward drives *curiosity and exploration*. Reserve **known** rewards (a visible meter, a `# OBSERVE`-ed count) for beats where you want the reader to *plan* (resource/scarcity feelings). This is the loop behind the interrogation hub (Part C): query → maybe find a clue → the hub re-renders with it known → curiosity renews → query again. Don't over-specify a reward you want to stay mysterious.
+
 ### Pressure
 
 | Emotion | Layer 1 hook | Reinforce with | Lead with |
@@ -71,24 +102,73 @@ Per emotion: the **Layer 1 hook** (what becomes a variable), then the reinforcin
 
 ---
 
-## Part C — Composite recipes (Tier 2 patterns), now across layers
+## Part C — Composite recipes, now as loops
 
-Named compositions of Tier 1 hooks + discipline, each now with its presentation layer. The recipe is the *design intent*; the **Tier 1 column is what Phase 4 declares as `VAR`/`LIST`** (and what the constitution's mechanic taxonomy records).
+Each recipe is a **named loop** the author drops in — not a variable they hope pays off. Every one is an instance of the core loop scaffold (`ink-atrament-mechanics.md § Layer 2.5`): a repeated reader **action** that **mutates** a hook, **feedback** that re-renders the world, a **loop-back**, and a threshold **exit**. The recipe is the design intent; the **Tier 1 hook is what Phase 4 declares as `VAR`/`LIST`**.
 
-| Recipe | Tier 1 it compiles to | Stacked reinforcement | Serves |
-|---|---|---|---|
-| **opposition axis** | signed `counter` (+ `ending_condition`) | L4 `[progress]` the reader moves; L2 once-only choices; endings read its *position* | tension, complicity |
-| **bond meter** | `counter` | L4 character overlay; L3 warm/cold coloring; increment only on *shared-meaning* beats | attachment → grief |
-| **insight set** | `clue` (LIST) | L4 `[info]` evidence boxes, `[spoiler]` reveals; climax reads the *count* | reckoning, curiosity |
-| **re-perception scene** | `flag`/`clue` + revisitable knot | L4 `# BACKGROUND` change on the re-read, `[spoiler]`; author *both* readings | inverting (dread, reckoning) |
-| **status register** | `trust` | L3 register-selected dialogue; L4 optional toolbar readout | trust/betrayal, tension |
-| **character driver** | `npc_state` (stable) | L3 driver-conditioned responses storywide; L4 overlay stats | any relational |
-| **reactive block** | reads existing `counter`/`flag`/`trust` | L3 in a *commonly reached* knot; L4 `# PAGE_BACKGROUND`/`# AUDIOLOOP` for mood | sustained moods |
-| **interrogation hub** | `clue` (LIST) + sticky choices | L2 sticky hub; L4 `[layers]`/`[area]` clickable scene, `# PROMPT` | curiosity, suspense |
-| **ticking clock** | `timer` | L4 `[progress]` draining + `# AUTO_CHOICE: delay` + `[>>>N]`; L2 once-only | urgency → panic |
-| **forced hand** | `flag` | L4 `# AUTO_CHOICE` (no real choice) or single fallback `*`; L3 prose acknowledges the non-choice | panic, fatedness |
+Read the loop table first (it is what the Core-Loop Declaration gate wants), then the scaffold for the shape you're building.
 
-The two highest-value Wondo payoffs remain **complicity** (opposition axis — only IF makes the reader *responsible*, and a `[progress]` bar they move themselves makes the responsibility visible) and **reckoning** (insight set / re-perception — the riddle click, now with a `# BACKGROUND` shift to mark the world re-seen).
+| Recipe | Reader action (the loop) | Hook | Feedback (world answers) | Polarity | Exit |
+|---|---|---|---|---|---|
+| **bond meter** | return to a shared scene | `counter` | dialogue/warmth shifts | reinforcing | threshold → payoff beat |
+| **interrogation hub** | ask a question | `clue` (LIST) | new questions unlock; old ones grey out | reinforcing (Loop-and-Grow) | enough clues → accusation |
+| **opposition axis** | make a weighted choice | signed `counter` | `[progress]` moves; the world tilts | author's choice (slide vs. struggle) | axis extreme → ending fan |
+| **ticking clock** | spend a turn | `timer` | `[progress]` drains; options close | balancing (pressure) | timer 0 → crisis |
+| **status register** | interact with an NPC | `trust` | the register of replies changes | either | trust band → branch |
+| **resource strain** | spend to act | `currency` | scarcity bites; choices gate shut | balancing | depleted → hard beat |
+| **insight set** | uncover a fact | `clue` (LIST) | a `[spoiler]`/`[info]` opens; the count climbs | reinforcing | count ≥ N → re-perception |
+| **re-perception scene** | revisit a knot after a flag flips | `flag`/`clue` | same scene re-reads with new meaning | — (a one-pass inversion, not a meter) | the flip itself |
+
+> **Reinforcing vs. balancing** is defined in Part 0. Pick it deliberately: it is the difference between *the slide* and *the climb* on the same hook.
+
+### The cleanest expression — stitch-based Spoke-and-Hub (Loop-and-Grow)
+
+The interrogation hub is the canonical loop because its parts map exactly onto Ink stitches. The hub knot's **stitches are the spokes**; each spoke mutates the `clue` LIST and diverts back to a selector; the gather is the exit:
+
+```ink
+=== interrogation ===
+# OBSERVE: case
+# TOOLBAR: hud
+= menu
+{ LIST_COUNT(case) >= 3: -> accuse }       // EXIT: enough pieced together
+She waits. { case ? lie: You've caught her in one lie already. }   // FEEDBACK at the hub
++ [Her alibi.]        -> alibi              // ACTION (sticky spoke)
++ [The missing hour.] -> the_hour
+= alibi
+~ case += lie                              // MUTATE the clue set
+"I was home all night." A half-beat too fast.   // FEEDBACK on the spoke
+-> menu                                     // LOOP back — a new spoke may now be reachable
+= the_hour
+~ case += gap
+The clock on the mantel is twenty minutes slow. Deliberately?
+-> menu
+= accuse
+```
+
+This is **Loop-and-Grow**: each pass unlocks possibilities as `case` grows. Strip the `clue` LIST and it degenerates into a plain hub with unchanging prose — the hook is what gives the loop something to remember. The bond meter, opposition axis, and ticking clock are the same scaffold with `counter`/`timer` in place of the `clue` LIST.
+
+### Complicity & the moral-disengagement turn *(Serpa §13.1–13.2)* — the opposition-axis & re-perception loops
+
+The opposition axis is Wondo's single best payoff because only IF makes the reader *responsible*. The psychology underneath it: readers accept fictional immorality through **moral disengagement** — they reconstrue the act, discount their agency, devalue the victim. The craft move is to *use* this, then break it:
+
+1. **Let the reader disengage to act.** Make the dark choices *frictionless* — the axis reads as a game to optimize, a `[progress]` bar to push. A reinforcing polarity here is the engine: each dark choice makes the next cheaper (the slide). The reader slides because it's easy.
+2. **Break the framing at the inversion.** At the reckoning beat, strip the game framing so the *accumulated* choices re-read as real — the bar they were happily moving is now a ledger of what they did. This is the re-perception loop: the same `counter`/`choice_memory` the reader built, read back with a `# BACKGROUND` shift to mark the world re-seen. The reckoning is a deliberate **re-engagement**.
+
+Flip the polarity and the same axis becomes *the climb*: each step costs more, complicity is fought against rather than slid into. Choose the polarity to choose the feeling.
+
+**Morality axes as a Phase-1 engine generator.** When Phase 1 needs a unity-of-opposites engine, a morality axis can be the source: a **Light↔Dark** internal axis, a **Red↔Green** factional opposition (two incompatible goods). These give the opposition-axis loop its signed `counter`. Keep the break *reflective, not gratuitous* (Serpa §13.3 on violence) — the inversion exists to make the reader feel the weight, not to spectacle it.
+
+The two highest-value Wondo payoffs remain **complicity** (the opposition-axis loop above) and **reckoning** (the insight-set / re-perception loop — the riddle click, marked with a `# BACKGROUND` shift).
+
+### Teach the loop before it's load-bearing — the Forced-Obvious first pass *(Serpa §3.3)*
+
+A loop's exit reads the hook at a decisive beat. The reader must have *felt that hook move, harmlessly, earlier* — or the mechanic lands at the crisis as a confusing UI element instead of a gut-punch. The rule: **no hook may first appear at the beat where it's decisive.** Each load-bearing hook gets a teach-beat sequence before its payoff:
+
+1. **Forced Obvious** — the reader moves the hook once, can't fail, low stakes. *This is the loop's first iteration.* (The morphine-dose choice that nudges the mercy/justice axis once, harmlessly.)
+2. **Experimentation** — a safe pass where the hook *colors* a scene (the axis tints a confession beat).
+3. **Assessment** — the decisive beat where the hook's exit threshold fires (the crisis the axis decides).
+
+The teach beat and the loop's first pass are the *same thing*: the first turn through the scaffold (`ink-atrament-mechanics.md § Layer 2.5`) is where the reader learns the loop exists. Place it well before the exit. `SKILL.md`'s mechanic-mapping phase carries this as a check.
 
 ---
 
@@ -114,7 +194,10 @@ These cross-cut every emotion. Choosing them *is* emotional design.
 
 - **The cosmetic mechanic.** A hook whose mutation nothing downstream reads (Berger's sword-vs-knife). Delete-test: if removing it changes no reader-visible prose and no reachable knot, cut it.
 - **The mechanic in search of an emotion.** A hook (or a `[progress]` bar, or background music) the author wants because it's *cool*, with no beat warranting the feeling it carries. If no Phase 1 beat asks for it, it doesn't ship. Mechanics follow emotion.
-- **Presentation noise (the over-stack).** Stacking all four layers on every beat is exhausting and reads as a slot machine. **Rule: lead with one mechanic per beat; add a second layer only if the emotion is a peak (crisis, climax, the inciting spike).** Quiet beats often want *no* mechanic at all — just prose. A story where every beat buzzes has no dynamic range.
+- **Presentation noise (the over-stack).** Stacking all four layers on every beat is exhausting and reads as a slot machine. **Rule: lead with one mechanic per beat; add a second layer only if the emotion is a peak (crisis, climax, the inciting spike).** Quiet beats often want *no* mechanic at all — just prose. This is the **dynamic range** principle (Part 0): over-stacking pushes the reader down the right side of the arousal curve into overwhelm; quiet beats are where a mechanic solidifies.
+- **The branch-tree (no loop).** Choices fan out to endings and the hooks are declared but never the engine of a repeated action. Symptom: the design driver collapses onto ending distribution because that's the only thing the tree's shape controls. Fix: declare at least one core loop (Part 0; the Core-Loop Declaration gate) and build it on the Layer 2.5 scaffold. `verify-ink.ts` warns on a branch-only story.
+- **The inert hook.** A hook mutated but never read back on a later pass (or read but never mutated) — a hook outside a closed loop is dead weight, no matter how emotionally promising. Put it inside a loop or cut it. (Distinct from the cosmetic mechanic above: an inert hook may *change reachability* yet still never close a feedback loop.)
+- **The polarity contradiction.** A loop whose feedback prose trends opposite to its declared needle — a "dread rising" (reinforcing) loop whose text relaxes each pass, or a "the climb" (balancing) loop whose prose gets easier. The feedback must move the way the polarity says.
 - **Media as load-bearing.** Never put plot-critical information *only* in sound, image, or video — a reader may have them off. Layer 4 deepens; prose carries.
 - **Gating knots behind deep state (reach-floor trap).** Prefer gating *prose within reached knots* (reactive blocks, L3) over gating *whole knots* behind accumulated state — a knot behind four clues may fall under Wondo's 5%-reach floor.
 - **Variable soup.** `inkVars` freezes at publish and the simulator rewards small vocabularies. A 7-beat arc resolving to 3–5 distinct Tier 1 hooks is healthy; one hook should serve several beats (one opposition-axis counter carries tension, complicity, *and* the ending fan).
@@ -147,7 +230,7 @@ Rule of thumb: **randomness colors freely, but structure should be chosen, not r
 
 ## How Phase 2 uses this file
 
-For each beat: trajectory → **Part A** (shape across layers) → **Part B/C** (which hook, which stack) → **Part D** (visibility & pacing dials) → **Part F** (does this beat want uncertainty?) → **Part E** (refusals, including the over-stack check). Then collapse to two outputs:
+First, **Part 0** — what is the reader doing repeatedly, which hook does it move, and which way does the loop point (polarity)? Declare at least one loop (the gate requires it) before touching trajectory. Then, for each beat: trajectory → **Part A** (shape across layers) → **Part B/C** (which hook, which loop/stack) → **Part D** (visibility & pacing dials) → **Part F** (does this beat want uncertainty?) → **Part E** (refusals, including the over-stack and dead-loop checks). Then collapse to two outputs:
 
 1. **Consolidated Tier 1 declarations** (Layer 1 only) → the constitution's mechanic taxonomy, declared as `VAR`/`LIST` at Phase 4. Small, frozen-up-front, simulator-friendly.
 2. **Presentation, pacing & computation cues** (Layers 1.5–4) → the constitution's presentation-cues section telling Phase 5 assembly (and the author) which beats want `[progress]` bars in a toolbar, click-to-continue, `# AUDIOLOOP`, once-only choices, a `chance()` skill check, the pronoun stdlib for reader-identification, and so on — plus any `INCLUDE wondo/…` the design implies.

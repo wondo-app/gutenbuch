@@ -48,6 +48,14 @@ Sixteen emotions in four families. Each entry gives the feeling, the narrative s
 
 **Note on "complicity" and "reckoning."** These two are the emotions interactive fiction can produce that linear fiction struggles to. *Complicity* requires the reader to have *chosen* — it's the emotional payoff of meaningful choice. *Reckoning* is the riddle-resolved click of understanding the whole. Both are high-value Wondo targets; when a beat warrants either, flag it — Phase 2 has specific mechanics for them.
 
+**Note on preferred polarity.** When an emotion is carried by a *loop* (Phase 2), its **polarity** — reinforcing (accelerating) vs. balancing (resisting) — is part of the feeling, not just the mechanic. Some emotions lean one way:
+
+- **dread** and **complicity** lean **reinforcing** when you want *the slide* — each pass makes the next easier, the snowball; flip to **balancing** for *the climb*, when complicity should be fought against.
+- **urgency**, **tension**, and **panic** lean **balancing** — the loop resists, each step costs more, the walls tighten.
+- **hope** and **triumph** lean **reinforcing** — momentum that feeds itself.
+
+Polarity is defined once in `references/emotion-mechanic-map.md § Part 0`; this is just the Phase-1 hint that the *same* emotion can point either way, and naming which is part of warranting it.
+
 ---
 
 ## Part B — Trajectories

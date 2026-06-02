@@ -168,6 +168,12 @@ If a scene's dialogue could plausibly be reassigned to a different character wit
 - How speech fragments under stress (do they ramble? clip? fall silent?).
 - Deflection strategy (how they avoid the difficult topic).
 - One speech tic or recurring phrase, if any.
+- At least one concrete, non-functional particular (see below).
+
+### Character via particulars
+Every named character — protagonist included — gets **≥1 concrete, non-functional particular**: a specific physical or behavioral detail that does no plot work. A chipped front tooth, folding receipts into thirds, a son's name dropped twice, a coat too big for them. A character defined only by their plot function ("the witness," "the boss") reads as a *role*, not a person, and the reader cannot form attachment to a role — which starves the attachment and complicity loops the rest of the skill is trying to build.
+
+The particular is also a ready **reactive-text** hook (`references/ink-atrament-mechanics.md` Layer 3): surface it through environmental detail or an `[info]` tag that fires whenever the character is on screen, so the world keeps quietly reminding the reader who this is. This is the *environmental-particulars* technique — character established by the specific objects and habits around them, not by description of their inner state.
 
 ### Deflection-first dialogue
 NPCs do not answer directly first. They deflect, misinterpret, dodge, or use silence. The honest answer arrives last, not first. This is craft — not realism — and it preserves choice meaningfulness, because if NPCs always say what they mean, the player has no inference to make.

@@ -79,6 +79,21 @@ Node 22+ required; Node 24 has direct `.ts` execution as a stable feature.
 7. **Distribution** — N walks via `new ink.Story(json)` per walk, mulberry32 PRNG for choice picks, `story.currentTags` filtered for the probe prefix to track per-walk knot reach and terminal classification.
 8. **Report** — human (default), `--quiet`, or `--json`.
 
+## Loop-rail checks
+
+The skill's center of gravity is the hook-driven interaction **loop** (SKILL.md Step 2.5): the reader acts, a hook mutates, the world re-renders, the reader feels the change, and acts again. A hook that never closes a loop is inert decoration on a branch-tree. The verifier enforces this with four checks — three in the static phase (regex/graph on the ink), one in constitution-alignment (where the loop's declared *intent* lives).
+
+| # | Check | Where | Severity | Fires when |
+|---|---|---|---|---|
+| 1 | **Inert hook** | static | warn | A declared `VAR`/`LIST` is mutated (`~ name …`) but never read back (no `{… name …}` conditional/interpolation, no `# OBSERVE: name`, no `value={name}`) — or read but never mutated. Either way it does no loop work. |
+| 2 | **Open loop** | static | **error (exit 1)** | A knot diverts back on itself (self-divert, or a back-edge to a same-knot stitch/gather label) with *no* threshold guard (`{var >= N: -> exit}` / any `{…: -> …}`) and *no* choice diverting out of the loop. The loop can only end by exhausting sticky choices. Conservative (within-knot only) because it gates; cross-knot runaway loops are caught by the smoke walk's step cap. |
+| 3 | **Branch-tree** | static | warn | No loop exists *anywhere* (cycle detection over the knot divert graph finds no knot reachable from itself) yet ≥1 hook is declared — the hooks are almost certainly inert. The headline failure the rail exists to catch. |
+| 4 | **Declared-but-unbuilt loop** | constitution-alignment | warn (gates with `--strict-craft`, exit 3) | The constitution's Core-Loop Declaration names a loop (a `Polarity:` field) but the ink builds none (`StaticResult.hasLoop` is false). The rail's promise — a declared loop is actually built — is unkept. The message echoes the declared polarity for context. |
+
+**Loop = cycle.** Check 3's `hasLoop` is a true cycle detection (three-color DFS) over a graph whose nodes are knots and whose edges are diverts (stitch targets resolve to their parent knot). This catches both within-knot loops (`-> top`) and the canonical cross-knot scaffold (`hub -> action_knot -> hub.top`). `hasLoop` is threaded out of `runStaticChecks()` on `StaticResult` so the alignment phase can run check 4 against it.
+
+**Why polarity isn't a source-only check.** Polarity (reinforcing vs balancing) is *intent* — whether the same hook should feel like the slide or the climb. It cannot be read off the ink (a signed opposition-axis counter moves both directions by design — that's the canonical complicity recipe, not a bug). So check 4 lives in the alignment phase, where the constitution's declaration is available, and only flags the unambiguous case: a loop declared but not built.
+
 ## Knot tracking
 
 `state.currentPathString` is unreliable: nulls at story end, and skips `END_*` knots when execution diverts inside a single `Continue()`. The script works around this by injecting probe tags at compile time and reading `story.currentTags` after each `Continue()`. Tag prefix is `__VERIFY_INK__:` (constant `PROBE_TAG_PREFIX` near the top of the file).
