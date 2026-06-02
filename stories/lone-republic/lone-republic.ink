@@ -198,9 +198,9 @@ The reception gave me room to work the floor, and the floor, I was learning, rea
         And one loose thread had snagged on me on the way in, the kind that doesn't let go once it has a corner of you.
 }
 I could spend the night on any of them — or break off and chase the thing about Cumshaw's grave that wouldn't stop ringing wrong.
-+ [Sit with the Cordrays.] -> cordray_counsel
-+ [Let Senator Pace work you.] -> pace_office
-+ [Hear the Combine's man, Sarn, out.] -> combine_overture
+* [Sit with the Cordrays.] -> cordray_counsel
+* [Let Senator Pace work you.] -> pace_office
+* [Hear the Combine's man, Sarn, out.] -> combine_overture
 + [Stop circling. Chase what's wrong about Cumshaw's death.] -> inquest
 
 === cordray_counsel ===
@@ -313,9 +313,9 @@ A reasonable envoy files a report and waits for instructions from a government t
     - jeopardy >= 3:
         Somewhere behind the professional calm a tally had started keeping itself — the people I'd handed a reason to file on me — and I kept losing my place in it, on purpose.
 }
-+ [Defy the Compact leash — wire home that you're going off-script.] -> overstep_defy
-+ [Press the evidence — take what you have to the Cordrays.] -> overstep_press
-+ [Keep stringing Sarn along — and start turning his own deal against him.] -> overstep_sarn
+* [Defy the Compact leash — wire home that you're going off-script.] -> overstep_defy
+* [Press the evidence — take what you have to the Cordrays.] -> overstep_press
+* [Keep stringing Sarn along — and start turning his own deal against him.] -> overstep_sarn
 + [You've done enough damage for one night. Move on.] -> act3_bridge
 
 === overstep_defy ===
