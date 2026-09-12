@@ -129,4 +129,25 @@ Adapted from *Lone Star Planet* (a.k.a. *A Planet for Texans*) by H. Beam Piper 
 
 | Asset # | Seed | File | Notes |
 |---|---|---|---|
-| | | | |
+| 02 | 200 | 01-cast/02-envoy.png | Brown-skinned protagonist; regen'd from 200 same seed with sharper prompt |
+| 03 | 210 | 01-cast/03-hoddy.png | Weathered frontier minder |
+| 04 | 220 | 01-cast/04-cordray.png | Dark-skinned, silver-white hair + grey goatee |
+| 05 | 230 | 01-cast/05-gale.png | Dark-skinned; regen'd from 230 same seed to match Cordray |
+| 06 | 240 | 01-cast/06-pace.png | Heavy-set, ruddy, thinning reddish hair |
+| 07 | 250 | 01-cast/07-sarn.png | East Asian, black hair greying at temples |
+| 11 | 700 | 02-places/11-square.png | Recall platform |
+| 12 | 710 | 02-places/12-hall.png | Reception hall interior |
+| 13 | 720 | 02-places/13-street.png | Main street with indigo flag |
+| 14 | 730 | 02-places/14-saltpan.png | Salt-pan dust-port |
+| 21 | 1100 | 03-items/21-ledger.png | Bill of Account ledger |
+| 22 | 1110 | 03-items/22-revolver.png | Recall sidearm |
+| 23 | 1120 | 03-items/23-combine-ledger.png | Incriminating Combine ledger |
+| 31 | 100 | 04-cover/31-cover.png | Cover — Envoy before Recall platform |
+| 41 | 4100 | 05-scenes/41-arrival.png | Arrival at dust-port |
+| 42 | 4200 | 05-scenes/42-leash.png | Leash land — regen'd same seed, sharper no-text prompt |
+| 43 | 4300 | 05-scenes/43-recall.png | Witnessed Recall |
+| 44 | 4400 | 05-scenes/44-board.png | Board hub |
+| 45 | 4500 | 05-scenes/45-pace.png | Pace office |
+| 46 | 4600 | 05-scenes/46-reveal.png | The reveal (nightfall) |
+| 47 | 4700 | 05-scenes/47-crisis.png | The crisis |
+| 48 | 4800 | 05-scenes/48-climax.png | Climax on the stone |

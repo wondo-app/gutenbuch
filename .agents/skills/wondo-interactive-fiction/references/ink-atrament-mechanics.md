@@ -39,9 +39,9 @@ These are what the Quick Outline pipeline emits and Wondo renders. All are `[Ink
 | `inventory` | items carried | `bool` per item **or** `LIST` | `VAR has_key = false`; or `LIST kit = (rope), lamp` |
 | `timer` | countdown / time pressure | `int` (down) | `VAR secs = 60` → `~ secs -= 10` → `{secs <= 0: …}` |
 | `trust` | NPC relationship (0–100) | `int` | `VAR trust = 50` → `{trust < 30: …}` |
-| `currency` | spendable resource | `int` | `VAR coin = 5` → `{coin >= 2} * [Bribe]` |
+| `currency` | spendable resource | `int` | `VAR coin = 5` → `* {coin >= 2} [Bribe]` |
 | `npc_state` | NPC mood / named status | `string` **or** `LIST` (enum) | `LIST mood = (calm), angry` → `{mood: -angry: …}` |
-| `ending_condition` | gates which ending unlocks | `bool`/`int` | `{vault_secured} * [End] -> end_clean` |
+| `ending_condition` | gates which ending unlocks | `bool`/`int` | `* {vault_secured} [End] -> end_clean` |
 | `choice_memory` | remembers a specific decision | `bool` **or** labelled choice | `VAR lied = false`; or natively `{knot.label: …}` |
 | `clue` | discovered mystery info | `bool` **or** `LIST` (set) | `LIST case = ring, lie` → `~ case += ring` |
 
@@ -122,7 +122,7 @@ These shape *how the reader moves through the graph and what choosing feels like
 |---|---|---|---|
 | **once-only choice** | `* [text]` | disappears after use | scarcity, irreversibility — a door that closes |
 | **sticky choice** | `+ [text]` | stays available on revisit | mastery, exploration — a hub you return to |
-| **conditional choice** | `{cond} + [text]` | appears only if state allows | gating agency on earned state |
+| **conditional choice** | `+ {cond} [text]` | appears only if state allows | gating agency on earned state |
 | **fallback choice** | `* ->` (no text) | fires when no other choice remains | dead-end pressure, forced hand |
 | **labelled choice** | `* (label) [text]` | referenceable later for memory | the `choice_memory` substrate |
 | **suppressed-text choice** | `* [Knock.] You knock…` | what's clicked ≠ what's read | irony, the gap between intent and act |
